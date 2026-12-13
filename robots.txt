@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://jm198875-veggie.github.io/sitemap.xml
