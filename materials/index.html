@@ -1,0 +1,2268 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>현장 자재·물량 관리기</title>
+<meta name="description" content="아파트 현장 세대별 자재 물량 산출(타입·세대수·할증률)과 공종별 발주·반입 대장. 실행 대비 산출 차이, 미발주·미반입 잔량, 반입률 신호등, 리드타임 기준 발주 권장일, 반입 검수 체크리스트까지 한 화면에서. 입력값은 서버로 전송되지 않습니다.">
+<meta name="theme-color" content="#EFEDE7">
+<link rel="canonical" href="https://jm198875-veggie.github.io/materials/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="현장 자재·물량 관리기">
+<meta property="og:description" content="59A 100세대 타일 몇 장? 세대 물량 산출부터 발주·반입 신호등, 반입 검수까지 한 장에. 입력값은 서버로 전송되지 않습니다.">
+<meta property="og:url" content="https://jm198875-veggie.github.io/materials/">
+<meta property="og:locale" content="ko_KR">
+<meta name="robots" content="index,follow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23161A1D'/%3E%3Crect x='18' y='54' width='30' height='26' rx='3' fill='%23F5C518'/%3E%3Crect x='52' y='44' width='30' height='36' rx='3' fill='%23E8E2D4'/%3E%3Crect x='24' y='30' width='52' height='8' rx='3' fill='%236E7A86'/%3E%3C/svg%3E">
+<style>
+/* ============================================================
+   현장 자재·물량 관리기 — 단일 파일 정적 웹앱
+   디자인: 자재 야적장의 '입고 태그' + 안전 노랑 표찰.
+   물량은 등폭 숫자, 상태는 신호등, 결과판은 강판(steel) 톤.
+   ============================================================ */
+:root{
+  --paper:#EFEDE7;
+  --paper-2:#E6E2D9;
+  --card:#FFFFFF;
+  --ink:#161A1D;
+  --ink-2:#586270;
+  --ink-3:#8B939D;
+  --line:#E2DDD3;
+  --line-2:#D2CBBE;
+  --steel:#2C3540;
+  --steel-2:#39434F;
+  --steel-ink:#F4F1E8;
+  --steel-dim:#A7B0BC;
+  --yellow:#F2C300;
+  --yellow-2:#D9AE00;
+  --yellow-soft:#FBF1CC;
+  --brick:#B4341F;
+  --brick-soft:#FAE7E2;
+  --ok:#177245;
+  --ok-soft:#E2F2E9;
+  --amber:#9A6B00;
+  --amber-soft:#FBF0D2;
+  --radius:16px;
+  --shadow:0 1px 2px rgba(22,26,29,.05), 0 12px 30px -22px rgba(22,26,29,.45);
+  --font:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,-apple-system,sans-serif;
+  --display:"Do Hyeon","Black Han Sans","Pretendard",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,"Roboto Mono",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#111417; --paper-2:#181C20; --card:#1B2025; --ink:#F0EDE5; --ink-2:#A9B2BD;
+    --ink-3:#7C8590; --line:#2A3037; --line-2:#3A424B;
+    --steel:#0B0E11; --steel-2:#161C22; --steel-ink:#F4F1E8; --steel-dim:#96A0AC;
+    --yellow:#F5C518; --yellow-2:#D9AE00; --yellow-soft:#2A2410;
+    --brick:#F07A5C; --brick-soft:#2C1B17; --ok:#3FCE9A; --ok-soft:#12291F;
+    --amber:#E8B33A; --amber-soft:#2A2410;
+    --shadow:0 1px 2px rgba(0,0,0,.5), 0 14px 34px -26px rgba(0,0,0,.95);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;padding-top:env(safe-area-inset-top);background:var(--paper);color:var(--ink);
+  font-family:var(--font);font-size:15px;line-height:1.55;letter-spacing:-.01em;
+  word-break:keep-all;overflow-wrap:anywhere;
+}
+h1,h2,h3,h4,p,ul,ol,dl,dd,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+button{font:inherit;color:inherit;letter-spacing:inherit}
+a{color:var(--ink)}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px calc(64px + env(safe-area-inset-bottom))}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ---------- 헤더 : 야적장 눈금 + 안전띠 ---------- */
+.hero{position:relative;padding:24px 0 16px;overflow:hidden}
+.hero::before{
+  content:"";position:absolute;inset:-30px -16px auto -16px;height:210px;pointer-events:none;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1px);
+  background-size:24px 24px;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,transparent 90%);
+  mask-image:linear-gradient(to bottom,#000 0%,transparent 90%);
+}
+.hero-top{position:relative;display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;letter-spacing:-.02em}
+.brand-mark{
+  width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:15px;
+  background:var(--steel);color:var(--yellow);border:1px solid color-mix(in srgb,var(--steel) 60%,#000);
+}
+.brand .dot{color:var(--ink-3);margin:0 1px}
+.env{
+  font-family:var(--mono);font-size:11.5px;letter-spacing:.02em;color:var(--ink-2);
+  border:1px solid var(--line-2);border-radius:999px;padding:4px 10px;background:color-mix(in srgb,var(--card) 70%,transparent);
+}
+.hero h1{
+  position:relative;margin:16px 0 8px;font-family:var(--display);font-weight:400;
+  font-size:clamp(26px,7.4vw,38px);line-height:1.24;letter-spacing:-.02em;
+}
+.hero h1 em{
+  font-style:normal;white-space:nowrap;padding:0 .06em;
+  background-image:linear-gradient(transparent 84%, color-mix(in srgb, var(--yellow) 62%, transparent) 84%);
+  background-repeat:no-repeat;
+}
+.hero .lede{position:relative;color:var(--ink-2);font-size:14px;max-width:46em}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.pill{
+  display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--ink-2);
+  background:color-mix(in srgb,var(--card) 88%,transparent);border:1px solid var(--line);border-radius:999px;padding:4px 9px;
+}
+.pill i{width:6px;height:6px;border-radius:50%;background:var(--ok);display:inline-block}
+
+/* ---------- 탭 ---------- */
+.tabs{
+  position:sticky;top:0;z-index:30;display:flex;gap:4px;padding:6px;margin:6px 0 16px;
+  background:color-mix(in srgb,var(--paper) 86%,transparent);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid var(--line);border-radius:14px;
+}
+.tabs [role=tab]{
+  flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;
+  padding:8px 4px;border:0;border-radius:10px;background:transparent;cursor:pointer;
+  font-size:12.5px;font-weight:650;color:var(--ink-2);white-space:nowrap;
+}
+.tabs [role=tab] .n{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--ink-3)}
+.tabs [role=tab][aria-selected=true]{background:var(--steel);color:var(--steel-ink);box-shadow:var(--shadow)}
+.tabs [role=tab][aria-selected=true] .n{color:var(--yellow)}
+.tabs [role=tab]:focus-visible{outline:2px solid var(--yellow-2);outline-offset:1px}
+
+/* ---------- 카드 공통 ---------- */
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:16px;margin-bottom:14px;
+}
+.card > .h2{display:flex;align-items:baseline;gap:8px;font-family:var(--display);font-weight:400;font-size:18px;letter-spacing:-.01em}
+.card > .h2 .code{
+  font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--ink-2);
+  background:var(--paper-2);border-radius:5px;padding:2px 5px;
+}
+.card > .sub{margin-top:4px;color:var(--ink-2);font-size:12.5px}
+.card > .h2 + .sub{margin-bottom:2px}
+.sect{margin:18px 0 8px;font-family:var(--display);font-size:15px;font-weight:400;color:var(--ink-2);letter-spacing:0}
+
+/* ---------- 입력 ---------- */
+.field{display:block;margin-top:12px}
+.field-label{display:block;font-size:12px;font-weight:650;color:var(--ink-2);margin-bottom:5px}
+.input{
+  width:100%;padding:10px 11px;border:1px solid var(--line-2);border-radius:10px;background:var(--paper);
+  font:inherit;font-size:15px;color:var(--ink);min-width:0;
+}
+.input:focus{outline:2px solid color-mix(in srgb,var(--yellow) 70%,transparent);outline-offset:0;border-color:var(--yellow-2);background:var(--card)}
+.input.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+select.input{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink-3) 50%),linear-gradient(135deg,var(--ink-3) 50%,transparent 50%);background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:28px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+
+/* ---------- 버튼 ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:10px 14px;border-radius:11px;border:1px solid var(--line-2);background:var(--card);
+  font-size:13.5px;font-weight:650;cursor:pointer;color:var(--ink);text-decoration:none;
+}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--steel);border-color:var(--steel);color:var(--steel-ink)}
+.btn.yellow{background:var(--yellow);border-color:var(--yellow-2);color:#1A1400;font-weight:750}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--brick);border-color:color-mix(in srgb,var(--brick) 40%,var(--line-2))}
+.btn.small{padding:6px 10px;font-size:12px;border-radius:9px}
+.btn.block{width:100%}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btn-row .btn{flex:1 1 132px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* ---------- 칩 ---------- */
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{
+  display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;
+  border:1px solid var(--line-2);background:var(--card);font-size:12.5px;font-weight:650;color:var(--ink-2);cursor:pointer;
+}
+.chip[aria-pressed=true],.chip.on{background:var(--steel);border-color:var(--steel);color:var(--steel-ink)}
+.chip .cnt{font-family:var(--mono);font-size:11px;opacity:.8}
+.chip.add{border-style:dashed;color:var(--ink-2)}
+
+/* ---------- 타입(세대) 입력 행 ---------- */
+.urow{
+  display:grid;gap:6px;padding:10px;border:1px solid var(--line);border-radius:12px;
+  background:color-mix(in srgb,var(--paper) 55%,var(--card));margin-top:8px;
+  grid-template-columns:1fr 1fr 1fr;
+  grid-template-areas:
+    "nm nm nm"
+    "q  u  up"
+    "tot tot del";
+}
+.urow .c-nm{grid-area:nm}
+.urow .c-q{grid-area:q}
+.urow .c-u{grid-area:u}
+.urow .c-up{grid-area:up}
+.urow .c-tot{grid-area:tot;align-self:center}
+.urow .c-del{grid-area:del;justify-self:end;align-self:center}
+.urow .in{display:block}
+.urow .lab{font-size:10.5px;font-weight:700;color:var(--ink-3);letter-spacing:.02em;margin-bottom:3px;display:block}
+.urow .input{padding:8px 9px;font-size:14px;background:var(--card)}
+.urow .tot-line{font-size:12px;color:var(--ink-2)}
+.urow .tot-line b{font-family:var(--mono);font-size:15px;color:var(--ink);font-weight:700}
+.urow .tot-line .u{color:var(--ink-2);font-size:12px}
+
+/* ---------- 결과판(강판) ---------- */
+.out{
+  position:relative;background:var(--steel);color:var(--steel-ink);border-radius:var(--radius);
+  padding:16px;margin-bottom:14px;overflow:hidden;box-shadow:var(--shadow);
+}
+.out::before{
+  content:"";position:absolute;inset:0 0 auto 0;height:7px;
+  background:repeating-linear-gradient(45deg,var(--yellow) 0 9px,#1A1F25 9px 18px);
+  opacity:.92;
+}
+.out-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:8px;flex-wrap:wrap}
+.out-head .t{font-size:12px;font-weight:650;letter-spacing:.02em;color:var(--steel-dim)}
+.out-head .who{font-family:var(--mono);font-size:12px;color:var(--yellow)}
+.out .big{display:flex;align-items:flex-end;gap:8px;margin-top:6px}
+.out .big .v{font-family:var(--mono);font-size:clamp(30px,9vw,42px);font-weight:700;line-height:1.05;letter-spacing:-.02em}
+.out .big .u{font-size:13px;color:var(--steel-dim);padding-bottom:6px}
+.out .lines{margin-top:10px;border-top:1px solid rgba(255,255,255,.12);padding-top:8px}
+.out .ln{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:4px 0}
+.out .ln span:first-child{color:var(--steel-dim);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.out .ln span:last-child{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.out .ln.sum{border-top:1px dashed rgba(255,255,255,.18);margin-top:5px;padding-top:7px;font-weight:700}
+.out .ln.sum span:last-child{color:var(--yellow);font-size:15px}
+.out .note{font-size:11.5px;color:var(--steel-dim);margin-top:9px;line-height:1.5}
+
+/* ---------- 대장 요약 보드 ---------- */
+.board{
+  background:var(--steel);color:var(--steel-ink);border-radius:var(--radius);padding:16px;margin-bottom:14px;
+  box-shadow:var(--shadow);position:relative;overflow:hidden;
+}
+.board::before{content:"";position:absolute;inset:0 0 auto 0;height:7px;background:repeating-linear-gradient(45deg,var(--yellow) 0 9px,#1A1F25 9px 18px)}
+.board .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:8px;flex-wrap:wrap}
+.board .top .t{font-size:12px;font-weight:650;color:var(--steel-dim);letter-spacing:.02em}
+.board .top .d{font-family:var(--mono);font-size:12px;color:var(--yellow)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.kpi{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);border-radius:10px;padding:9px 8px;text-align:center}
+.kpi .v{font-family:var(--mono);font-size:19px;font-weight:700;line-height:1.15}
+.kpi .k{font-size:10.5px;color:var(--steel-dim);margin-top:2px;letter-spacing:.01em}
+.kpi.bad .v{color:#FF8A6E}
+.kpi.warn .v{color:var(--yellow)}
+.kpi.ok .v{color:#6FE0AE}
+.bar{margin-top:12px}
+.bar .lab{display:flex;justify-content:space-between;font-size:11.5px;color:var(--steel-dim);margin-bottom:5px}
+.bar .lab b{font-family:var(--mono);color:var(--steel-ink)}
+.bar .track{height:9px;border-radius:99px;background:rgba(255,255,255,.13);overflow:hidden}
+.bar .fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--yellow),#FFE066);transition:width .35s ease}
+
+/* ---------- 대장 카드 ---------- */
+.mlist{display:grid;gap:10px}
+.mitem{
+  position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:12px 13px 11px 17px;box-shadow:var(--shadow);
+}
+.mitem::before{
+  content:"";position:absolute;left:5px;top:12px;bottom:12px;width:4px;border-radius:3px;background:var(--line-2);
+}
+.mitem.s-bad::before{background:var(--brick)}
+.mitem.s-warn::before{background:var(--yellow-2)}
+.mitem.s-ok::before{background:var(--ok)}
+.m-head{display:flex;align-items:flex-start;gap:7px;justify-content:space-between}
+.m-title{min-width:0}
+.m-tag{
+  display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.02em;color:var(--ink-2);
+  background:var(--paper-2);border-radius:5px;padding:1px 6px;margin-right:5px;vertical-align:1px;
+}
+.m-name{font-weight:700;font-size:14.5px;letter-spacing:-.01em}
+.m-unit{font-size:11.5px;color:var(--ink-3);font-family:var(--mono);margin-left:4px}
+.sig{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;
+  border-radius:999px;padding:3px 8px;border:1px solid;white-space:nowrap;
+}
+.sig i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.sig.s-bad{color:var(--brick);background:var(--brick-soft);border-color:color-mix(in srgb,var(--brick) 30%,transparent)}
+.sig.s-bad i{background:var(--brick)}
+.sig.s-warn{color:var(--amber);background:var(--amber-soft);border-color:color-mix(in srgb,var(--amber) 30%,transparent)}
+.sig.s-warn i{background:var(--amber)}
+.sig.s-ok{color:var(--ok);background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 30%,transparent)}
+.sig.s-ok i{background:var(--ok)}
+.m-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.m-cell{background:color-mix(in srgb,var(--paper) 70%,var(--card));border-radius:9px;padding:6px 7px;min-width:0}
+.m-cell .k{font-size:10px;color:var(--ink-3);font-weight:650;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-cell .v{font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-cell .d{font-size:10px;color:var(--ink-3);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-cell .d.bad{color:var(--brick);font-weight:700}
+.m-cell .d.warn{color:var(--amber);font-weight:700}
+.m-cell .d.ok{color:var(--ok)}
+.m-bar{margin-top:9px}
+.m-bar .lab{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-2);margin-bottom:4px;gap:8px}
+.m-bar .lab b{font-family:var(--mono);color:var(--ink)}
+.m-bar .track{height:7px;border-radius:99px;background:var(--paper-2);overflow:hidden}
+.m-bar .fill{height:100%;border-radius:99px;background:var(--ok);transition:width .35s ease}
+.m-bar .fill.warn{background:var(--yellow-2)}
+.m-bar .fill.bad{background:var(--brick)}
+.m-foot{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-top:9px;flex-wrap:wrap}
+.m-due{font-size:11.5px;color:var(--ink-2);min-width:0}
+.m-due b{font-family:var(--mono);color:var(--ink);font-weight:700}
+.m-due .dday{font-family:var(--mono);font-weight:700;margin-left:4px}
+.m-due .dday.bad{color:var(--brick)}
+.m-due .dday.warn{color:var(--amber)}
+.m-due .dday.ok{color:var(--ok)}
+.m-acts{display:flex;gap:6px;flex:0 0 auto}
+.iconbtn{
+  display:inline-grid;place-items:center;width:32px;height:32px;border-radius:9px;border:1px solid var(--line-2);
+  background:var(--card);cursor:pointer;font-size:13px;line-height:1;
+}
+.iconbtn.danger{color:var(--brick);border-color:color-mix(in srgb,var(--brick) 35%,var(--line-2))}
+.empty{
+  text-align:center;padding:26px 14px;border:1px dashed var(--line-2);border-radius:14px;color:var(--ink-2);
+  background:color-mix(in srgb,var(--card) 60%,transparent);font-size:13px;
+}
+.empty b{display:block;color:var(--ink);font-size:14px;margin-bottom:4px}
+
+/* ---------- 표지(요약) 박스 ---------- */
+.notice{
+  border:1px solid var(--line-2);border-left:4px solid var(--yellow-2);border-radius:11px;
+  background:color-mix(in srgb,var(--yellow-soft) 55%,var(--card));padding:10px 12px;font-size:12.5px;color:var(--ink-2);
+  margin-top:12px;
+}
+.notice b{color:var(--ink)}
+
+/* ---------- 가이드 표 ---------- */
+.scroll-x{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:10px;border:1px solid var(--line);border-radius:12px}
+table.gt{width:100%;border-collapse:collapse;font-size:12.5px;min-width:520px}
+table.gt th,table.gt td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+table.gt th{background:var(--paper-2);font-size:11.5px;letter-spacing:.01em;color:var(--ink-2);font-weight:700;white-space:nowrap}
+table.gt td.n{font-family:var(--mono);white-space:nowrap;font-weight:700}
+table.gt tr:last-child td{border-bottom:0}
+table.gt td .sm{color:var(--ink-3);font-size:11.5px}
+
+/* ---------- 체크리스트 ---------- */
+.chk{display:grid;gap:2px;margin-top:8px}
+.chk label{
+  display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:10px;cursor:pointer;
+  border:1px solid transparent;
+}
+.chk label:hover{background:color-mix(in srgb,var(--paper) 70%,var(--card))}
+.chk input{position:absolute;opacity:0;width:1px;height:1px}
+.chk .box{
+  flex:0 0 auto;width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line-2);background:var(--card);
+  display:grid;place-items:center;margin-top:1px;
+}
+.chk .box::after{content:"";width:10px;height:6px;border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:rotate(-45deg) translateY(-1px);opacity:0}
+.chk input:checked + .box{background:var(--steel);border-color:var(--steel)}
+.chk input:checked + .box::after{opacity:1}
+.chk input:focus-visible + .box{outline:2px solid var(--yellow-2);outline-offset:2px}
+.chk .tx{font-size:13.5px;min-width:0}
+.chk .tx small{display:block;color:var(--ink-3);font-size:11.5px;margin-top:1px}
+.chk input:checked ~ .tx{color:var(--ink-3);text-decoration:line-through}
+.chk input:checked ~ .tx small{text-decoration:none}
+.chk-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:14px;flex-wrap:wrap}
+.chk-head .t{font-size:12.5px;font-weight:750;color:var(--ink-2);letter-spacing:.02em}
+.chk-head .p{font-family:var(--mono);font-size:12px;color:var(--ink-2)}
+.chk-head .p b{color:var(--ink)}
+
+/* ---------- 팁 목록 ---------- */
+.tips{margin-top:12px;display:grid;gap:9px}
+.tips li{position:relative;padding-left:20px;font-size:13px;color:var(--ink-2);line-height:1.55}
+.tips li::before{content:"";position:absolute;left:2px;top:7px;width:8px;height:8px;border-radius:2px;background:var(--yellow-2)}
+.tips li b{display:block;color:var(--ink);font-size:13.5px;margin-bottom:1px}
+
+/* ---------- 2단계 확인(무장) ---------- */
+.armed{background:var(--brick)!important;border-color:var(--brick)!important;color:#fff!important}
+.armed::before{display:none}
+
+/* ---------- 카드 사유 한 줄 ---------- */
+.m-why{margin-top:7px;font-size:11.5px;color:var(--ink-3);line-height:1.45}
+.mitem.s-bad .m-why{color:var(--brick)}
+.mitem.s-warn .m-why{color:var(--amber)}
+.mitem.s-ok .m-why{color:var(--ok)}
+
+/* ---------- FAQ ---------- */
+details.faq{border:1px solid var(--line);border-radius:11px;padding:2px 12px;margin-top:8px;background:var(--card)}
+details.faq summary{cursor:pointer;list-style:none;padding:10px 0;font-size:13.5px;font-weight:700;display:flex;gap:8px;align-items:baseline}
+details.faq summary::-webkit-details-marker{display:none}
+details.faq summary .idx{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);flex:0 0 auto}
+details.faq summary::after{content:"+";margin-left:auto;font-weight:700;color:var(--ink-3)}
+details.faq[open] summary::after{content:"−"}
+details.faq .body{padding:0 0 12px;font-size:13px;color:var(--ink-2)}
+details.faq .body p + p{margin-top:8px}
+details.faq .body strong{color:var(--ink)}
+details.basis{border:1px dashed var(--line-2);border-radius:11px;padding:2px 12px;margin-top:12px;background:transparent}
+details.basis summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--ink-2);padding:9px 0;list-style:none}
+details.basis summary::-webkit-details-marker{display:none}
+details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-height:1.6}
+.fine{font-size:11.5px;color:var(--ink-3);line-height:1.6}
+.fine b{color:var(--ink-2)}
+
+/* ---------- 상호 링크 ---------- */
+.xlink{
+  display:flex;align-items:center;gap:11px;padding:12px 13px;border:1px solid var(--line);border-radius:14px;
+  background:var(--card);box-shadow:var(--shadow);text-decoration:none;margin-bottom:10px;
+}
+.xlink .ico{flex:0 0 auto;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--paper-2);font-size:16px}
+.xlink .tx{min-width:0;flex:1 1 auto}
+.xlink .tx b{display:block;font-size:13.5px}
+.xlink .tx span{display:block;font-size:11.5px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xlink .go{color:var(--ink-3);flex:0 0 auto}
+
+/* ---------- 푸터 ---------- */
+.foot{border-top:1px solid var(--line);margin-top:18px;padding-top:14px;font-size:11.5px;color:var(--ink-3)}
+.foot .links{display:flex;gap:6px 12px;flex-wrap:wrap;margin-bottom:8px}
+.foot .link{background:none;border:0;padding:0;font-size:11.5px;color:var(--ink-2);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.foot p + p{margin-top:4px}
+
+/* ---------- 모달(시트) ---------- */
+.modal{
+  position:fixed;inset:0;z-index:90;display:none;background:rgba(10,12,14,.5);
+  padding:0;align-items:flex-end;justify-content:center;
+}
+.modal.open{display:flex}
+.sheet{
+  width:100%;max-width:560px;max-height:88vh;overflow:auto;background:var(--card);
+  border-radius:18px 18px 0 0;border:1px solid var(--line);padding:16px 16px calc(20px + env(safe-area-inset-bottom));
+  animation:up .22s ease;
+}
+@keyframes up{from{transform:translateY(14px);opacity:.6}to{transform:none;opacity:1}}
+.s-head{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:-16px;background:var(--card);padding:4px 0 10px;margin-top:-4px;z-index:2}
+.s-head h3{font-family:var(--display);font-weight:400;font-size:17px}
+.close{width:30px;height:30px;border-radius:50%;border:1px solid var(--line-2);background:var(--paper);cursor:pointer;font-size:13px;line-height:1;display:grid;place-items:center}
+.prose{font-size:13px;color:var(--ink-2);line-height:1.65}
+.prose h4{font-size:13px;color:var(--ink);margin:14px 0 5px;font-weight:750}
+.prose p + p{margin-top:7px}
+.prose ul{margin:5px 0 0;padding-left:0}
+.prose li{padding-left:11px;position:relative}
+.prose li::before{content:"·";position:absolute;left:2px;color:var(--ink-3)}
+.prose strong{color:var(--ink)}
+.prose a{color:var(--ink);text-decoration:underline}
+@media (min-width:600px){
+  .modal{align-items:center}
+  .sheet{border-radius:18px;max-height:84vh}
+}
+
+/* ---------- 토스트 ---------- */
+.toast{
+  position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
+  z-index:120;max-width:min(92vw,420px);background:var(--steel);color:var(--steel-ink);
+  border:1px solid rgba(255,255,255,.14);border-left:4px solid var(--yellow);
+  border-radius:12px;padding:10px 13px;font-size:12.5px;line-height:1.5;box-shadow:0 18px 40px -18px rgba(0,0,0,.7);
+  opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast b{color:var(--yellow)}
+
+/* ---------- 넓은 화면 ---------- */
+@media (max-width:620px){
+  .scroll-x{overflow:visible;border:0;border-radius:0}
+  table.gt{display:block;min-width:0;font-size:13px}
+  table.gt thead{display:none}
+  table.gt tbody,table.gt tr,table.gt td{display:block;width:auto}
+  table.gt tr{
+    border:1px solid var(--line);border-radius:12px;background:var(--card);
+    padding:9px 11px;margin-top:7px;
+  }
+  table.gt td{border:0;padding:0;text-align:left}
+  table.gt td:first-child{font-weight:750;font-size:14px;color:var(--ink);letter-spacing:-.01em}
+  table.gt td + td{margin-top:6px}
+  table.gt td[data-l]::before{
+    content:attr(data-l);display:block;font-size:10.5px;font-weight:700;
+    color:var(--ink-3);letter-spacing:.02em;margin-bottom:1px;
+  }
+  table.gt td.n{font-size:13.5px}
+
+  /* 할증률 표: 한 줄에 공종+할증, 아래에 자재·로스 */
+  table.gt-upl tr{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 10px;align-items:baseline;
+    grid-template-areas:"nm pct" "mat mat" "loss loss";
+  }
+  table.gt-upl td + td{margin-top:0}
+  table.gt-upl td:nth-child(1){grid-area:nm}
+  table.gt-upl td:nth-child(2){grid-area:mat;margin-top:3px;font-size:12.5px;color:var(--ink-2)}
+  table.gt-upl td:nth-child(3){grid-area:pct;text-align:right;margin-top:0;color:var(--amber);font-weight:700;font-size:14px}
+  table.gt-upl td:nth-child(4){grid-area:loss;margin-top:2px;font-size:12px;color:var(--ink-3)}
+  table.gt-upl td[data-l]::before{display:inline;margin:0 5px 0 0}
+  table.gt-upl td:nth-child(3)::before{display:none}
+}
+@media (min-width:760px){
+  body{font-size:15.5px}
+  .wrap{padding:0 24px 60px}
+  .grid-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+  .grid-2 > *{margin-bottom:0}
+  .urow{
+    grid-template-columns:minmax(0,2.1fr) minmax(0,1fr) 92px 90px minmax(0,1.2fr) 34px;
+    grid-template-areas:"nm q u up tot del";align-items:end;gap:8px;
+  }
+  .urow .c-del{align-self:center}
+  .urow .tot-line{text-align:right}
+  .mlist{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .m-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .board .kpis{grid-template-columns:repeat(4,1fr)}
+  .kpi .v{font-size:22px}
+  .hero h1{margin-top:20px}
+  .modal .sheet{max-width:620px}
+}
+@media (min-width:1000px){
+  .mlist{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .card{padding:18px}
+}
+@media (max-width:359px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .m-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="hero-top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">🏗️</span>
+        <span>현장<span class="dot">·</span>자재 물량</span>
+      </div>
+      <span class="env">이 기기에만 저장</span>
+    </div>
+    <h1>세대 물량 <em>산출</em>부터<br>반입 검수까지 한 장에</h1>
+    <p class="lede">59A 100세대에 타일이 몇 장 필요한지, 발주한 물량이 몇 % 들어왔는지, 다음 발주를 언제 넣어야 하는지. 계산기와 대장을 오가지 않고 현장에서 바로 확인하세요.</p>
+    <div class="pills">
+      <span class="pill"><i></i>입력값 서버 전송 없음</span>
+      <span class="pill"><i></i>할증률·리드타임 자동</span>
+      <span class="pill"><i></i>가입 없이 무료</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="화면 선택">
+    <button role="tab" id="tab-unit" aria-controls="p-unit" aria-selected="true" data-tab="unit">
+      <span class="n">01</span>세대별 산출
+    </button>
+    <button role="tab" id="tab-ledger" aria-controls="p-ledger" aria-selected="false" data-tab="ledger" tabindex="-1">
+      <span class="n">02</span>자재 대장
+    </button>
+    <button role="tab" id="tab-guide" aria-controls="p-guide" aria-selected="false" data-tab="guide" tabindex="-1">
+      <span class="n">03</span>가이드·검수
+    </button>
+  </nav>
+
+  <main>
+
+  <!-- ================= 01 세대별 물량 산출기 ================= -->
+  <section class="panel" id="p-unit" role="tabpanel" aria-labelledby="tab-unit">
+
+    <div class="card">
+      <div class="h2"><span class="code">STEP 1</span> 세대 타입</div>
+      <p class="sub">타입마다 한 번만 만들어 두면, 세대수가 바뀔 때 숫자만 고치면 됩니다.</p>
+      <div class="chips" id="typeChips" role="group" aria-label="세대 타입 선택"></div>
+
+      <div class="two" style="margin-top:12px">
+        <label class="field" style="margin-top:0">
+          <span class="field-label">타입명</span>
+          <input class="input" id="typeName" type="text" maxlength="14" placeholder="59A" autocomplete="off">
+        </label>
+        <label class="field" style="margin-top:0">
+          <span class="field-label">세대수</span>
+          <input class="input mono" id="typeHH" type="text" inputmode="numeric" placeholder="100" autocomplete="off">
+        </label>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn small ghost" type="button" id="btnTypeAdd">+ 타입 추가</button>
+        <button class="btn small danger" type="button" id="btnTypeDel">이 타입 삭제</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="h2"><span class="code">STEP 2</span> 부위별 1세대 물량</div>
+      <p class="sub">1세대 물량 × 세대수 × (1 + 할증률)로 총 산출물량이 바로 계산됩니다.</p>
+      <div id="unitRows"></div>
+      <div class="btn-row">
+        <button class="btn" type="button" id="btnRowAdd">+ 부위 추가</button>
+      </div>
+
+      <div class="sect">빠른 프리셋</div>
+      <p class="sub">표준 부위 예시를 넣고 물량만 현장 도면에 맞게 고치세요.</p>
+      <div class="chips" id="presetChips" role="group" aria-label="프리셋"></div>
+    </div>
+
+    <div class="out" id="unitOut" aria-live="polite">
+      <div class="out-head">
+        <span class="t">총 산출물량 · 할증 포함</span>
+        <span class="who" id="outWho">—</span>
+      </div>
+      <div class="big">
+        <span class="v" id="outMain">0</span>
+        <span class="u" id="outMainU">—</span>
+      </div>
+      <div class="lines" id="outLines"></div>
+      <p class="note" id="outNote">부위와 세대수를 넣으면 여기에 합계가 나옵니다.</p>
+    </div>
+
+    <div class="card">
+      <div class="h2"><span class="code">STEP 3</span> 대장으로 넘기기</div>
+      <p class="sub">모든 타입의 산출물량을 합쳐 <strong>도면 산출물량</strong>으로 넣습니다. 같은 자재를 다시 보내도 중복되지 않고 값만 갱신됩니다.</p>
+      <div class="btn-row" style="margin-top:12px">
+        <button class="btn primary block" type="button" id="btnSend">자재 대장으로 보내기 →</button>
+      </div>
+      <div class="notice" id="sendNote">아직 대장에 보낸 산출이 없습니다. 위 합계를 확인하고 버튼을 누르세요.</div>
+    </div>
+
+    <a class="xlink" href="https://jm198875-veggie.github.io/mvno/">
+      <span class="ico" aria-hidden="true">📱</span>
+      <span class="tx"><b>알뜰폰 갈아타기 계산기</b><span>갈아타기 손익·만기 D-day·유심 가이드</span></span>
+      <span class="go" aria-hidden="true">↗</span>
+    </a>
+  </section>
+  <!-- ================= 02 자재 대장 ================= -->
+  <section class="panel" id="p-ledger" role="tabpanel" aria-labelledby="tab-ledger" hidden>
+
+    <div class="board" aria-live="polite">
+      <div class="top">
+        <span class="t">현장 자재 현황</span>
+        <span class="d" id="boardDate">—</span>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="v" id="kpiAll">0</div><div class="k">자재 종수</div></div>
+        <div class="kpi bad"><div class="v" id="kpiBad">0</div><div class="k">위험</div></div>
+        <div class="kpi warn"><div class="v" id="kpiWarn">0</div><div class="k">주의</div></div>
+        <div class="kpi ok"><div class="v" id="kpiRate">0%</div><div class="k">반입률</div></div>
+      </div>
+      <div class="bar">
+        <div class="lab"><span>전체 반입 진행</span><b id="barPct">0%</b></div>
+        <div class="track"><div class="fill" id="barFill" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="h2"><span class="code">대장</span> 공종별 발주·반입</div>
+      <p class="sub">카드를 누르면 실행·산출·발주·반입 물량과 반입 예정일을 고칠 수 있습니다.</p>
+
+      <div class="chips" id="filters" role="group" aria-label="상태 필터">
+        <button class="chip" type="button" data-filter="all" aria-pressed="true">전체 <span class="cnt" id="cntAll">0</span></button>
+        <button class="chip" type="button" data-filter="bad" aria-pressed="false">위험 <span class="cnt" id="cntBad">0</span></button>
+        <button class="chip" type="button" data-filter="warn" aria-pressed="false">주의 <span class="cnt" id="cntWarn">0</span></button>
+        <button class="chip" type="button" data-filter="ok" aria-pressed="false">정상 <span class="cnt" id="cntOk">0</span></button>
+      </div>
+      <div class="chips" id="tradeFilters" role="group" aria-label="공종 필터"></div>
+
+      <div class="mlist" id="mlist" style="margin-top:12px"></div>
+
+      <div class="btn-row">
+        <button class="btn primary" type="button" id="btnAddItem">+ 자재 추가</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn" type="button" id="btnShare">공유용 요약 복사</button>
+        <button class="btn" type="button" id="btnCsv">CSV 내려받기</button>
+      </div>
+      <div class="notice" id="ledgerNote">신호등이 왜 켜졌는지는 카드의 상태 배지를 누르면 그 자리에서 확인할 수 있습니다.</div>
+    </div>
+
+    <div class="card">
+      <div class="h2"><span class="code">기준</span> 신호등 판정과 계산식</div>
+      <div class="scroll-x">
+        <table class="gt">
+          <thead>
+            <tr><th>상태</th><th>켜지는 조건</th><th>현장에서 할 일</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="n" style="color:var(--brick)">● 위험</td>
+              <td data-l="켜지는 조건">① 도면 산출물량 &gt; 실행물량(예산)<br>② 미발주 잔량이 있는데 발주 권장일이 지남<br>③ 반입 예정일이 지났는데 미반입 잔량이 남음</td>
+              <td data-l="현장에서 할 일">실행예산서와 도면을 다시 대조하고, 밀린 발주를 오늘 넣습니다.</td>
+            </tr>
+            <tr>
+              <td class="n" style="color:var(--amber)">● 주의</td>
+              <td data-l="켜지는 조건">① 미발주 잔량이 남아 있음(마감 전)<br>② 발주 권장일이 3일 이내<br>③ 반입 예정일이 3일 이내<br>④ 발주보다 많이 반입·발주됨</td>
+              <td data-l="현장에서 할 일">발주서 작성, 반입 검수 인력·양중 장비를 미리 잡습니다.</td>
+            </tr>
+            <tr>
+              <td class="n" style="color:var(--ok)">● 정상</td>
+              <td data-l="켜지는 조건">위 조건에 해당하지 않고, 발주분이 계획대로 들어오는 중</td>
+              <td data-l="현장에서 할 일">반입 검수만 하면 됩니다.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <details class="basis">
+        <summary>계산식 보기</summary>
+        <div class="body">
+          <div>· 미발주 잔량 = 도면 산출물량 − 발주 물량 (양수면 발주 필요)</div>
+          <div>· 미반입 잔량 = 발주 물량 − 실제 반입량 (양수면 입고 대기)</div>
+          <div>· 반입률 = 실제 반입량 ÷ 발주 물량 × 100</div>
+          <div>· 실행 대비 산출 차이 = 도면 산출물량 − 실행물량(예산)</div>
+          <div>· 발주 권장일 = 반입 예정일 − 리드타임(일)</div>
+          <div>· D-day는 오늘 날짜 기준이며, 지난 날짜는 D+n으로 표시합니다.</div>
+        </div>
+      </details>
+    </div>
+
+    <a class="xlink" href="https://jm198875-veggie.github.io/">
+      <span class="ico" aria-hidden="true">🧮</span>
+      <span class="tx"><b>현장·금융 실속 계산기</b><span>공수·일당 실수령, 대출 갈아타기, 퇴직금 세후</span></span>
+      <span class="go" aria-hidden="true">↗</span>
+    </a>
+  </section>
+  <!-- ================= 03 가이드·검수 ================= -->
+  <section class="panel" id="p-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
+
+    <div class="card">
+      <div class="h2"><span class="code">표 1</span> 공종별 할증률·로스율</div>
+      <p class="sub">실행예산서에 할증이 따로 없을 때 현장에서 쓰는 일반적인 범위입니다. 마감이 까다로운 부위는 위쪽 값을 잡으세요.</p>
+      <div class="scroll-x">
+        <table class="gt gt-upl">
+          <thead>
+            <tr><th>공종</th><th>대표 자재</th><th>일반 할증</th><th>로스가 생기는 곳</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>타일</td><td data-l="대표 자재">바닥·벽 타일 300·600각</td><td data-l="일반 할증" class="n">5 ~ 10%</td><td data-l="로스가 생기는 곳">절단 로스, 운반 파손, 준공 후 보수용 여분</td></tr>
+            <tr><td>단열</td><td data-l="대표 자재">EPS·XPS·경질우레탄</td><td data-l="일반 할증" class="n">3 ~ 5%</td><td data-l="로스가 생기는 곳">이음부 겹침, 창호·배관 주위 자투리</td></tr>
+            <tr><td>수장(석고)</td><td data-l="대표 자재">석고보드 9.5T·12T</td><td data-l="일반 할증" class="n">5 ~ 8%</td><td data-l="로스가 생기는 곳">재단 손실, 천장 이중보드, 파손</td></tr>
+            <tr><td>미장</td><td data-l="대표 자재">바닥·벽 몰탈</td><td data-l="일반 할증" class="n">8 ~ 12%</td><td data-l="로스가 생기는 곳">바닥 요철·되메우기, 시공 두께 편차</td></tr>
+            <tr><td>도장</td><td data-l="대표 자재">수성·탄성 도료</td><td data-l="일반 할증" class="n">5 ~ 8%</td><td data-l="로스가 생기는 곳">롤러 흡착, 희석, 재도장(2~3회)</td></tr>
+            <tr><td>방수</td><td data-l="대표 자재">우레탄·시트 방수</td><td data-l="일반 할증" class="n">10 ~ 15%</td><td data-l="로스가 생기는 곳">겹침 시공, 모서리·배관 보강</td></tr>
+            <tr><td>철근</td><td data-l="대표 자재">이형철근 SD400</td><td data-l="일반 할증" class="n">3 ~ 5%</td><td data-l="로스가 생기는 곳">정착·이음길이, 커팅 로스</td></tr>
+            <tr><td>콘크리트</td><td data-l="대표 자재">레미콘 24·27MPa</td><td data-l="일반 할증" class="n">2 ~ 3%</td><td data-l="로스가 생기는 곳">펌프 잔량, 타설 손실, 시험용</td></tr>
+            <tr><td>조적</td><td data-l="대표 자재">시멘트벽돌·ALC</td><td data-l="일반 할증" class="n">3 ~ 5%</td><td data-l="로스가 생기는 곳">반절·할렬, 모르타르 채움</td></tr>
+            <tr><td>창호·유리</td><td data-l="대표 자재">PVC창·복층유리</td><td data-l="일반 할증" class="n">1 ~ 3%</td><td data-l="로스가 생기는 곳">개구부 치수 오차, 운반 파손</td></tr>
+            <tr><td>도기·수전</td><td data-l="대표 자재">위생도기·수전금구</td><td data-l="일반 할증" class="n">2 ~ 3%</td><td data-l="로스가 생기는 곳">운반·설치 중 파손, 재고 여분</td></tr>
+            <tr><td>목공·몰딩</td><td data-l="대표 자재">걸레받이·천장몰딩</td><td data-l="일반 할증" class="n">3 ~ 5%</td><td data-l="로스가 생기는 곳">코너 재단, 곡면 마감</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="fine" style="margin-top:10px"><b>참고</b> — 할증률은 발주 단위(장·BOX·포)로 올림하면 실제 로스와 비슷해집니다. 예: 3,402㎡ ÷ 1.44㎡(600각 1장) = 2,362.5장 → <b>2,363장</b>.</p>
+    </div>
+
+    <div class="card">
+      <div class="h2"><span class="code">표 2</span> 반입 검수 체크리스트</div>
+      <p class="sub">차량이 들어올 때마다 이 순서로 확인하세요. 체크한 상태는 이 기기에 저장됩니다.</p>
+
+      <div class="chk-head">
+        <span class="t">전체 진행</span>
+        <span class="p"><b id="chkDone">0</b> / <span id="chkTotal">0</span></span>
+      </div>
+
+      <div id="chkList"></div>
+
+      <div class="btn-row">
+        <button class="btn small ghost" type="button" id="btnChkReset">체크 초기화</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="h2"><span class="code">TIP</span> 발주 리드타임 관리</div>
+      <ul class="tips" id="tipList">
+        <li><b>리드타임부터 확인</b>국산 일반 자재는 3~7일, 주문제작(창호·커튼월·특수타일)은 4~8주입니다. 발주 전에 납기 확인서를 받아 두면 분쟁이 줄어듭니다.</li>
+        <li><b>발주일은 역산</b>반입 예정일에서 리드타임을 빼면 발주 권장일입니다. 대장에 리드타임을 넣어 두면 신호등이 밀린 발주를 알려줍니다.</li>
+        <li><b>2주 단위로 묶어 발주</b>공정표의 층별 착수일에서 역산해 묶으면 운반비와 검수 인력이 함께 줄어듭니다.</li>
+        <li><b>한 번에 다 들이지 않기</b>층별로 3~4회 나눠 반입하세요. 한 번에 들이면 보관·도난·파손 위험이 커집니다.</li>
+        <li><b>성수기·명절 앞은 더 길게</b>3~5월·9~11월 성수기와 설·추석 전에는 리드타임이 20~30% 늘어납니다.</li>
+        <li><b>반품 조건을 먼저</b>불량·수량 부족 때 반품·교환 기한과 운반비 부담 주체를 발주서에 적어 두세요.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="h2"><span class="code">FAQ</span> 자주 묻는 것</div>
+
+      <details class="faq">
+        <summary><span class="idx">01</span><span>실행물량과 도면 산출물량은 뭐가 다른가요?</span></summary>
+        <div class="body">
+          <p><strong>실행물량(예산)</strong>은 실행예산서에 잡힌 물량, <strong>도면 산출물량</strong>은 실제 도면·세대수로 다시 뽑은 물량입니다. 산출이 예산보다 크면 그만큼 원가가 새고 있다는 뜻이라 대장이 빨간불을 켭니다.</p>
+          <p>반대로 산출이 예산보다 한참 작으면 산출 누락(발코니·부대시설 등)을 먼저 의심하세요.</p>
+        </div>
+      </details>
+
+      <details class="faq">
+        <summary><span class="idx">02</span><span>할증률은 몇 %로 잡아야 하나요?</span></summary>
+        <div class="body">
+          <p>타일 5~10%, 석고보드 5~8%, 방수 10~15%가 일반적입니다. 위 표 1을 참고하되, <strong>발주 단위로 올림</strong>하는 것이 실제 로스에 가깝습니다.</p>
+          <p>준공 후 하자 보수를 위해 타일·도기는 세대당 1~2장씩 여분을 남겨 두면 나중에 같은 로트를 구하기 어려운 문제를 피할 수 있습니다.</p>
+        </div>
+      </details>
+
+      <details class="faq">
+        <summary><span class="idx">03</span><span>같은 타입이 여러 동에 걸쳐 있으면?</span></summary>
+        <div class="body">
+          <p>타입을 하나로 두고 <strong>세대수에 동 전체 세대를 합산</strong>하면 됩니다. 59A가 3개 동에 60·60·40세대라면 59A 세대수에 160을 넣으세요.</p>
+          <p>동별로 반입 시점이 다르다면 타입명을 <strong>59A-1동</strong>, <strong>59A-2동</strong>처럼 나눠 대장에서 따로 관리하는 편이 좋습니다.</p>
+        </div>
+      </details>
+
+      <details class="faq">
+        <summary><span class="idx">04</span><span>반입률 100%인데 미반입이 남아 보입니다</span></summary>
+        <div class="body">
+          <p>반입률은 <strong>발주 물량 대비</strong>로 계산합니다. 발주한 뒤 산출이 늘어나 미발주 잔량이 생기면, 발주분은 다 들어와도 추가 발주가 필요한 상태입니다. 카드의 <strong>미발주</strong> 칸을 함께 보세요.</p>
+        </div>
+      </details>
+
+      <details class="faq">
+        <summary><span class="idx">05</span><span>입력한 자료는 어디에 저장되나요?</span></summary>
+        <div class="body">
+          <p>이 브라우저(이 기기)의 저장소에만 남고 서버로 전송되지 않습니다. 그래서 <strong>다른 휴대폰이나 PC에서는 보이지 않습니다.</strong></p>
+          <p>현장소장·자재팀과 공유하려면 대장의 <strong>공유용 요약 복사</strong>로 카톡에 붙여 넣거나 <strong>CSV 내려받기</strong>로 엑셀에 옮기세요.</p>
+        </div>
+      </details>
+
+      <details class="faq">
+        <summary><span class="idx">06</span><span>리드타임은 어떤 값으로 넣나요?</span></summary>
+        <div class="body">
+          <p>발주서를 넣은 날부터 자재가 현장에 도착하기까지 걸리는 <strong>영업일 기준 일수</strong>입니다. 실제로는 휴일·운송 거리 때문에 늘어나니, 거래처가 "5일"이라고 하면 7일로 넣어 두는 편이 안전합니다.</p>
+        </div>
+      </details>
+
+      <details class="basis">
+        <summary>자료 기준</summary>
+        <div class="body">
+          <div>· 할증률·로스율: 공동주택 마감공사 물량 산출 실무 관행과 자재별 표준 시방 참고 범위(2026년 12월 정리)</div>
+          <div>· 검수 항목: 건설현장 자재 검수·품질관리 일반 절차(발주서 대조 → 외관·규격 확인 → 시험성적서 → 보관)</div>
+          <div>· 리드타임: 국산 일반 자재 3~7일, 주문제작 4~8주 통상 범위</div>
+          <div>· 현장별 실행예산서·설계도면·발주처 지침이 이 화면의 값보다 우선합니다.</div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  </main>
+
+  <div id="ad-slot-bottom"></div>
+
+  <a class="xlink" href="https://jm198875-veggie.github.io/">
+    <span class="ico" aria-hidden="true">🧮</span>
+    <span class="tx"><b>1호 · 현장·금융 실속 계산기</b><span>공수·일당 실수령, 대출 갈아타기, 퇴직금 세후</span></span>
+    <span class="go" aria-hidden="true">↗</span>
+  </a>
+  <a class="xlink" href="https://jm198875-veggie.github.io/mvno/">
+    <span class="ico" aria-hidden="true">📱</span>
+    <span class="tx"><b>2호 · 알뜰폰 갈아타기 계산기</b><span>갈아타기 손익, 만기 D-day, 유심 가이드</span></span>
+    <span class="go" aria-hidden="true">↗</span>
+  </a>
+
+  <footer class="foot">
+    <div class="links">
+      <button class="link" type="button" data-modal="modal-privacy">개인정보처리방침</button>
+      <button class="link" type="button" data-modal="modal-terms">이용안내·면책</button>
+      <button class="link" type="button" data-modal="modal-basis">산출·판정 기준</button>
+      <a class="link" href="https://jm198875-veggie.github.io/">1호 실속 계산기 ↗</a>
+      <a class="link" href="https://jm198875-veggie.github.io/mvno/">2호 알뜰폰 계산기 ↗</a>
+    </div>
+    <p>자재 대장과 체크리스트는 이 브라우저에만 저장되며, 입력한 물량·날짜는 어디에도 전송되지 않습니다.</p>
+    <p>© 2026 현장 자재·물량 관리기. 참고용 관리 도구이며 실행예산서·설계도면·발주처 지침을 대신하지 않습니다.</p>
+  </footer>
+</div>
+
+<!-- ===== 자재 편집 시트 ===== -->
+<div class="modal" id="modal-item" role="dialog" aria-modal="true" aria-labelledby="item-title">
+  <div class="sheet">
+    <div class="s-head">
+      <h3 id="item-title">자재 입력</h3>
+      <button class="close" type="button" data-close aria-label="닫기">✕</button>
+    </div>
+    <div class="two">
+      <label class="field" style="margin-top:0">
+        <span class="field-label">공종</span>
+        <input class="input" id="it-trade" type="text" list="tradeList" placeholder="타일" autocomplete="off">
+        <datalist id="tradeList">
+          <option value="타일"></option><option value="단열"></option><option value="수장"></option>
+          <option value="미장"></option><option value="도장"></option><option value="방수"></option>
+          <option value="철근콘크리트"></option><option value="조적"></option><option value="창호"></option>
+          <option value="도기·수전"></option><option value="목공"></option><option value="기타"></option>
+        </datalist>
+      </label>
+      <label class="field" style="margin-top:0">
+        <span class="field-label">단위</span>
+        <select class="input" id="it-unit">
+          <option>㎡</option><option>장</option><option>BOX</option><option>m</option>
+          <option>개</option><option>포</option><option>롤</option><option>kg</option><option>t</option><option>세대</option>
+        </select>
+      </label>
+    </div>
+    <label class="field">
+      <span class="field-label">자재명</span>
+      <input class="input" id="it-name" type="text" maxlength="40" placeholder="600각 타일 (거실)" autocomplete="off">
+    </label>
+    <div class="two">
+      <label class="field">
+        <span class="field-label">실행물량 (예산)</span>
+        <input class="input mono" id="it-exec" type="text" inputmode="decimal" placeholder="0" autocomplete="off">
+      </label>
+      <label class="field">
+        <span class="field-label">도면 산출물량</span>
+        <input class="input mono" id="it-plan" type="text" inputmode="decimal" placeholder="0" autocomplete="off">
+      </label>
+    </div>
+    <div class="two">
+      <label class="field">
+        <span class="field-label">발주 물량</span>
+        <input class="input mono" id="it-order" type="text" inputmode="decimal" placeholder="0" autocomplete="off">
+      </label>
+      <label class="field">
+        <span class="field-label">실제 반입량</span>
+        <input class="input mono" id="it-in" type="text" inputmode="decimal" placeholder="0" autocomplete="off">
+      </label>
+    </div>
+    <div class="two">
+      <label class="field">
+        <span class="field-label">다음 반입 예정일</span>
+        <input class="input mono" id="it-due" type="date">
+      </label>
+      <label class="field">
+        <span class="field-label">리드타임 (일)</span>
+        <input class="input mono" id="it-lead" type="text" inputmode="numeric" placeholder="7" autocomplete="off">
+      </label>
+    </div>
+    <label class="field">
+      <span class="field-label">메모 (선택)</span>
+      <input class="input" id="it-memo" type="text" maxlength="60" placeholder="예: 12/18 1차 1,200㎡ 입고" autocomplete="off">
+    </label>
+
+    <div class="notice" id="it-preview" aria-live="polite">물량을 넣으면 미발주·미반입·권장 발주일이 여기에 표시됩니다.</div>
+
+    <div class="btn-row">
+      <button class="btn primary" type="button" id="it-save">저장</button>
+      <button class="btn ghost" type="button" data-close>취소</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn danger block" type="button" id="it-del">이 자재 삭제</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 개인정보처리방침 ===== -->
+<div class="modal" id="modal-privacy" role="dialog" aria-modal="true" aria-labelledby="privacy-title">
+  <div class="sheet">
+    <div class="s-head">
+      <h3 id="privacy-title">개인정보처리방침</h3>
+      <button class="close" type="button" data-close aria-label="닫기">✕</button>
+    </div>
+    <div class="prose">
+      <p>시행일: 2026년 12월 15일</p>
+
+      <h4>1. 수집하는 개인정보</h4>
+      <p>이 사이트는 회원가입이 없고, 이용자가 입력한 자재명·물량·날짜를 <strong>서버로 전송하거나 서버에 저장하지 않습니다.</strong> 입력과 계산은 이용자의 브라우저 안에서만 처리됩니다.</p>
+
+      <h4>2. 저장되는 값</h4>
+      <ul>
+        <li>자재 대장, 세대별 물량 산출, 검수 체크 상태는 이 브라우저의 저장소(localStorage)에만 남습니다.</li>
+        <li>서버·데이터베이스로 보내지 않으므로 운영자도 그 내용을 볼 수 없습니다.</li>
+        <li>브라우저의 저장 데이터를 지우면 함께 삭제되며 복구되지 않습니다.</li>
+      </ul>
+
+      <h4>3. 쿠키 및 광고</h4>
+      <p>이 사이트는 광고(Google AdSense·카카오 애드핏 등)를 게재할 수 있습니다. 제3자 광고 사업자는 쿠키를 사용해 이전 방문 기록을 기반으로 광고를 표시할 수 있습니다.</p>
+      <ul>
+        <li>맞춤 광고는 <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener">Google 광고 설정</a>에서 끌 수 있습니다.</li>
+        <li>쿠키를 차단해도 대장·산출 기능은 그대로 동작합니다.</li>
+      </ul>
+
+      <h4>4. 제3자 제공</h4>
+      <p>이용자의 정보를 제3자에게 판매·제공하지 않습니다. 공유용 요약이나 CSV는 이용자가 직접 복사·저장해 다른 사람에게 보내는 경우에만 전달됩니다.</p>
+
+      <h4>5. 문의</h4>
+      <p>개인정보 처리에 관한 문의: <strong>jm198875@gmail.com</strong></p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 이용안내·면책 ===== -->
+<div class="modal" id="modal-terms" role="dialog" aria-modal="true" aria-labelledby="terms-title">
+  <div class="sheet">
+    <div class="s-head">
+      <h3 id="terms-title">이용안내·면책</h3>
+      <button class="close" type="button" data-close aria-label="닫기">✕</button>
+    </div>
+    <div class="prose">
+      <h4>참고용 관리 도구입니다</h4>
+      <p>이 사이트의 산출물량과 신호등은 현장에서 입력한 값과 공개된 실무 기준으로 계산한 <strong>참고값</strong>입니다. 실행예산서, 설계도면, 발주처 지침, 감리 지시와 차이가 있을 수 있습니다.</p>
+
+      <h4>반영하지 않은 항목</h4>
+      <ul>
+        <li>자재 단가·금액(물량만 관리합니다)</li>
+        <li>업체별 실제 납기, 운송·양중 조건, 검수 기간</li>
+        <li>설계변경·추가 발주에 따른 계약 변경</li>
+        <li>로스율의 현장별 차이(시공 숙련도, 층수, 마감 난이도)</li>
+      </ul>
+
+      <h4>책임의 한계</h4>
+      <p>이 도구를 이용해 내린 발주·반입 결정과 그 결과에 대한 책임은 이용자에게 있습니다. 물량·품질 분쟁은 발주처, 감리, 자재업체와 직접 확인하세요.</p>
+
+      <h4>저장</h4>
+      <p>자료는 이용자의 브라우저에만 저장됩니다. 기기 변경·브라우저 초기화 전에 <strong>CSV 내려받기</strong>로 백업해 두세요.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 산출·판정 기준 ===== -->
+<div class="modal" id="modal-basis" role="dialog" aria-modal="true" aria-labelledby="basis-title">
+  <div class="sheet">
+    <div class="s-head">
+      <h3 id="basis-title">산출·판정 기준</h3>
+      <button class="close" type="button" data-close aria-label="닫기">✕</button>
+    </div>
+    <div class="prose">
+      <h4>세대별 산출</h4>
+      <ul>
+        <li>총 산출물량 = 1세대 물량 × 세대수 × (1 + 할증률 ÷ 100)</li>
+        <li>타입이 여러 개면 같은 자재명·단위끼리 합산해 대장의 도면 산출물량으로 넣습니다.</li>
+        <li>표시는 소수 둘째 자리까지 반올림합니다(계산은 원값 사용).</li>
+      </ul>
+      <h4>대장 계산</h4>
+      <ul>
+        <li>미발주 잔량 = 도면 산출물량 − 발주 물량</li>
+        <li>미반입 잔량 = 발주 물량 − 실제 반입량</li>
+        <li>반입률 = 실제 반입량 ÷ 발주 물량 × 100 (발주가 0이면 산출 대비)</li>
+        <li>실행 대비 산출 차이 = 도면 산출물량 − 실행물량(예산)</li>
+        <li>발주 권장일 = 반입 예정일 − 리드타임(일)</li>
+      </ul>
+      <h4>신호등</h4>
+      <ul>
+        <li>위험: 산출 &gt; 실행, 발주 권장일 경과, 반입 예정일 경과</li>
+        <li>주의: 미발주 잔량 있음, 권장일·반입일 3일 이내, 과발주·과반입</li>
+        <li>정상: 위 조건 없음</li>
+      </ul>
+      <h4>할증률·검수 기준</h4>
+      <ul>
+        <li>할증률은 공동주택 마감공사 물량 산출 관행 범위를 참고해 제시한 값입니다.</li>
+        <li>검수 항목은 자재 검수의 일반 절차(발주서 대조 → 외관·규격 → 시험성적서 → 보관)를 따랐습니다.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+  'use strict';
+
+  var K_ITEM = 'mat.item.';
+  var K_TYPE = 'mat.type.';
+  var K_CHK  = 'mat.chk.';
+  var K_META = 'mat.meta';
+
+  var UNITS = ['㎡','장','BOX','m','개','포','롤','kg','t','세대'];
+
+  var PRESETS = [
+    { id:'tile', label:'타일', rows:[
+      { name:'거실 마감타일 600각', qty:32.4, unit:'㎡', up:7 },
+      { name:'욕실 벽타일 300각', qty:11.2, unit:'㎡', up:8 },
+      { name:'주방 벽타일 300각', qty:6.0, unit:'㎡', up:8 },
+      { name:'타일 접착제', qty:2.4, unit:'포', up:5 }
+    ]},
+    { id:'insul', label:'단열재', rows:[
+      { name:'외벽 EPS 1호', qty:45.6, unit:'㎡', up:5 },
+      { name:'내벽 열반사 단열재', qty:18.3, unit:'㎡', up:5 },
+      { name:'단열 앙카', qty:96, unit:'개', up:3 }
+    ]},
+    { id:'board', label:'석고·경량', rows:[
+      { name:'천장 석고보드 9.5T', qty:38.5, unit:'장', up:6 },
+      { name:'벽체 석고보드 12T', qty:24, unit:'장', up:6 },
+      { name:'경량 스터드 65형', qty:36, unit:'m', up:4 }
+    ]},
+    { id:'plaster', label:'미장·몰탈', rows:[
+      { name:'바닥 몰탈 40mm', qty:18.4, unit:'㎡', up:10 },
+      { name:'벽체 몰탈', qty:12.6, unit:'㎡', up:10 }
+    ]},
+    { id:'paint', label:'도장', rows:[
+      { name:'내부 수성페인트', qty:96, unit:'㎡', up:6 },
+      { name:'외부 탄성도장', qty:42, unit:'㎡', up:8 }
+    ]}
+  ];
+
+  var CHECKS = [
+    { id:'c01', g:'서류 · 수량', t:'발주서·거래명세서와 자재명·규격·수량 대조', s:'명세서 수량과 실제 납품 수량을 먼저 맞춰 봅니다' },
+    { id:'c02', g:'서류 · 수량', t:'승인된 자재인지 확인 (동등 이상 품목)', s:'현장 승인서·자재 승인대장과 대조' },
+    { id:'c03', g:'서류 · 수량', t:'시험성적서·인증서 유첨 확인', s:'KS·친환경·방화 등 요구 성능' },
+    { id:'c04', g:'서류 · 수량', t:'납품 수량 실제 계수 (장·포·BOX)', s:'파렛트 수량과 낱개 수량을 함께' },
+    { id:'c05', g:'서류 · 수량', t:'반입 시간·차량·하차 위치가 협의대로인지', s:'곤란하면 다음 차량으로 넘깁니다' },
+    { id:'c06', g:'품질 · 외관', t:'파손·균열·찢김·변형 확인', s:'타일 모서리, 보드 꺾임, 단열재 눌림' },
+    { id:'c07', g:'품질 · 외관', t:'규격·두께·색상·제조 로트 일치', s:'로트가 섞이면 마감에 줄이 생깁니다' },
+    { id:'c08', g:'품질 · 외관', t:'유효기간·제조일자 확인', s:'접착제·실란트·도료는 특히' },
+    { id:'c09', g:'품질 · 외관', t:'습기·결로·오염 여부', s:'석고보드·단열재는 젖으면 쓸 수 없습니다' },
+    { id:'c10', g:'품질 · 외관', t:'검수 사진 촬영 (차량번호·수량·불량)', s:'나중에 반품·클레임 근거가 됩니다' },
+    { id:'c11', g:'보관 · 양중', t:'우천·직사광선 보양 (팔레트·비닐)', s:'야적 위치와 배수 상태까지' },
+    { id:'c12', g:'보관 · 양중', t:'층별 양중 위치와 반입 경로 확보', s:'엘리베이터 사용 시간 협의' },
+    { id:'c13', g:'보관 · 양중', t:'중량물 반입구·적재 하중 확인', s:'지게차·크레인 동선, 슬라브 하중' },
+    { id:'c14', g:'보관 · 양중', t:'검수 결과를 대장에 즉시 기록', s:'부족·불량은 그 자리에서 반품 요청' }
+  ];
+
+  /* ---------- 저장소 ---------- */
+  function lsGet(k, d){
+    try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }
+    catch(e){ return d; }
+  }
+  function lsSet(k, v){
+    try { localStorage.setItem(k, JSON.stringify(v)); return true; }
+    catch(e){ return false; }
+  }
+  function lsDel(k){ try { localStorage.removeItem(k); } catch(e){} }
+  function eachKey(prefix, fn){
+    try {
+      for (var i = 0; i < localStorage.length; i++){
+        var k = localStorage.key(i);
+        if (k && k.indexOf(prefix) === 0){
+          var v = null;
+          try { v = JSON.parse(localStorage.getItem(k)); } catch(e){ v = null; }
+          fn(k, v);
+        }
+      }
+    } catch(e){}
+  }
+
+  function meta(){ return lsGet(K_META, {}); }
+  function setMeta(patch){
+    var m = meta();
+    for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) m[k] = patch[k];
+    lsSet(K_META, m);
+    return m;
+  }
+
+  /* ---------- 숫자·날짜 ---------- */
+  function num(v){
+    if (typeof v === 'number') return isFinite(v) ? v : 0;
+    var s = String(v == null ? '' : v).replace(/[^0-9.\-]/g, '');
+    var n = parseFloat(s);
+    return isNaN(n) ? 0 : n;
+  }
+  function r2(n){ return Math.round(n * 100) / 100; }
+  function fmt(n){
+    var v = r2(n);
+    if (!isFinite(v)) return '0';
+    return v.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
+  }
+  function fmtPct(n){
+    var v = Math.round(n * 10) / 10;
+    if (!isFinite(v)) return '0%';
+    return v.toLocaleString('ko-KR', { maximumFractionDigits: 1 }) + '%';
+  }
+  function today0(){ var d = new Date(); d.setHours(0,0,0,0); return d; }
+  function parseD(s){
+    var p = String(s || '').split('-');
+    if (p.length !== 3) return null;
+    var d = new Date(+p[0], (+p[1]) - 1, +p[2]);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function iso(d){
+    var m = d.getMonth() + 1, dd = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd;
+  }
+  function shiftIso(days){
+    var d = today0(); d.setDate(d.getDate() + days); return iso(d);
+  }
+  function dayDiff(s){
+    var d = parseD(s);
+    if (!d) return null;
+    return Math.round((d.getTime() - today0().getTime()) / 86400000);
+  }
+  function md(s){
+    var p = String(s || '').split('-');
+    if (p.length !== 3) return '—';
+    return (+p[1]) + '/' + (+p[2]);
+  }
+  function dl(d){
+    if (d === null || d === undefined) return '';
+    if (d === 0) return 'D-day';
+    return d > 0 ? 'D-' + d : 'D+' + (-d);
+  }
+  function uid(pre){ return pre + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+  function esc(s){
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function normKey(s){ return String(s || '').replace(/\s+/g,'').toLowerCase(); }
+
+  function guessTrade(name){
+    var n = String(name || '');
+    if (/타일/.test(n)) return '타일';
+    if (/단열|EPS|XPS|우레탄/.test(n)) return '단열';
+    if (/석고|보드|천장재|스터드|경량/.test(n)) return '수장';
+    if (/몰탈|미장|시멘트|몰르타르|모르타르/.test(n)) return '미장';
+    if (/도장|페인트|도료|도막/.test(n)) return '도장';
+    if (/방수/.test(n)) return '방수';
+    if (/철근|콘크리트|레미콘/.test(n)) return '철근콘크리트';
+    if (/벽돌|ALC|조적/.test(n)) return '조적';
+    if (/창호|유리|샤시/.test(n)) return '창호';
+    if (/도기|수전|양변기|세면/.test(n)) return '도기·수전';
+    if (/몰딩|걸레|목재|합판/.test(n)) return '목공';
+    return '기타';
+  }
+
+  /* ---------- 타입(세대) ---------- */
+  function loadTypes(){
+    var out = [];
+    eachKey(K_TYPE, function(k, v){
+      if (v && v.id && v.rows && v.rows.length >= 0) out.push(v);
+    });
+    out.sort(function(a,b){ return (a.seq || 0) - (b.seq || 0); });
+    return out;
+  }
+  function saveType(t){ lsSet(K_TYPE + t.id, t); }
+  function getType(id){
+    var ts = loadTypes(), i;
+    for (i = 0; i < ts.length; i++) if (ts[i].id === id) return ts[i];
+    return ts[0] || null;
+  }
+  function rowTotal(r, hh){ return num(r.qty) * num(hh) * (1 + num(r.up) / 100); }
+
+  /* ---------- 자재 대장 ---------- */
+  function loadItems(){
+    var out = [];
+    eachKey(K_ITEM, function(k, v){ if (v && v.id) out.push(v); });
+    out.sort(function(a,b){ return (a.seq || 0) - (b.seq || 0); });
+    return out;
+  }
+  function saveItem(it){ lsSet(K_ITEM + it.id, it); }
+  function nextSeq(){
+    var m = meta();
+    var s = (m.seq || 0) + 1;
+    setMeta({ seq: s });
+    return s;
+  }
+
+  function calc(it){
+    var exec = num(it.exec), plan = num(it.plan), order = num(it.order), inb = num(it.inb);
+    var unord = r2(plan - order);
+    var unin = r2(order - inb);
+    var base = order > 0 ? order : plan;
+    var rate = base > 0 ? Math.max(0, Math.min(999, inb / base * 100)) : 0;
+    var diff = r2(plan - exec);
+    var due = dayDiff(it.due);
+    var lead = Math.max(0, Math.round(num(it.lead)));
+    var orderBy = (due === null) ? null : due - lead;
+    var reasons = [];
+    var level = 0;
+
+    function push(l, t){ reasons.push({ l:l, t:t }); if (l > level) level = l; }
+
+    if (exec === 0 && plan === 0 && order === 0 && inb === 0){
+      push(1, '물량을 아직 넣지 않았습니다');
+    }
+    if (plan > 0 && plan > exec + 0.0001){
+      push(2, '도면 산출이 실행 예산보다 ' + fmt(diff) + it.unit + ' 많음');
+    }
+    if (unord > 0.0001){
+      if (orderBy !== null && orderBy < 0) push(2, '발주 권장일 지남 (' + dl(orderBy) + ') · 미발주 ' + fmt(unord) + it.unit);
+      else if (orderBy !== null && orderBy <= 3) push(1, '발주 권장일 ' + dl(orderBy) + ' · 미발주 ' + fmt(unord) + it.unit);
+      else push(1, '미발주 ' + fmt(unord) + it.unit + ' 남음');
+    } else if (unord < -0.0001){
+      push(1, '산출보다 ' + fmt(-unord) + it.unit + ' 과발주');
+    }
+    if (unin > 0.0001){
+      if (due !== null && due < 0) push(2, '반입 예정일 지남 (' + dl(due) + ') · 미반입 ' + fmt(unin) + it.unit);
+      else if (due !== null && due <= 3) push(1, '반입 ' + dl(due) + ' 예정 · 미반입 ' + fmt(unin) + it.unit);
+    }
+    if (unin < -0.0001){
+      push(1, '발주보다 ' + fmt(-unin) + it.unit + ' 많이 반입');
+    }
+    return {
+      exec:exec, plan:plan, order:order, inb:inb,
+      unord:unord, unin:unin, rate:rate, diff:diff,
+      due:due, lead:lead, orderBy:orderBy,
+      level:level, reasons:reasons
+    };
+  }
+
+  function levelClass(l){ return l === 2 ? 's-bad' : (l === 1 ? 's-warn' : 's-ok'); }
+  function levelWord(l){ return l === 2 ? '위험' : (l === 1 ? '주의' : '정상'); }
+
+  /* ---------- 화면 상태 ---------- */
+  var S = {
+    tab: 'unit',
+    typeId: null,
+    filter: 'all',
+    trade: 'all',
+    editing: null,
+    saveTimer: null
+  };
+
+  function $(id){ return document.getElementById(id); }
+  function toast(msg){
+    var el = $('toast');
+    if (!el) return;
+    el.innerHTML = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(function(){ el.classList.remove('show'); }, 2600);
+  }
+
+  /* ========================================================
+     탭 1 : 세대별 물량 산출기
+     ======================================================== */
+  function currentType(){
+    var t = S.typeId ? getType(S.typeId) : null;
+    if (!t){
+      var ts = loadTypes();
+      t = ts[0] || null;
+      S.typeId = t ? t.id : null;
+    }
+    return t;
+  }
+
+  function renderTypeChips(){
+    var wrap = $('typeChips');
+    var ts = loadTypes();
+    if (!ts.length){
+      wrap.innerHTML = '<span class="chip add" aria-disabled="true">타입 없음 — + 타입 추가</span>';
+      return;
+    }
+    var cur = currentType();
+    var html = '';
+    ts.forEach(function(t){
+      var on = cur && t.id === cur.id;
+      html += '<button class="chip" type="button" role="button" data-type="' + esc(t.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        esc(t.name || '타입') + ' <span class="cnt">' + fmt(num(t.hh)) + '세대</span></button>';
+    });
+    wrap.innerHTML = html;
+  }
+
+  function renderUnitRows(){
+    var box = $('unitRows');
+    var t = currentType();
+    if (!t){
+      box.innerHTML = '<div class="empty"><b>타입이 없습니다</b>+ 타입 추가를 눌러 59A 같은 타입을 먼저 만드세요.</div>';
+      return;
+    }
+    $('typeName').value = t.name || '';
+    $('typeHH').value = t.hh === '' || t.hh == null ? '' : fmt(num(t.hh));
+
+    if (!t.rows.length){
+      box.innerHTML = '<div class="empty"><b>부위가 없습니다</b>아래 프리셋으로 예시를 넣거나 + 부위 추가로 직접 넣으세요.</div>';
+      return;
+    }
+    var html = '';
+    t.rows.forEach(function(r){
+      var tot = rowTotal(r, t.hh);
+      var unitOpts = UNITS.map(function(u){
+        return '<option value="' + u + '"' + (u === r.unit ? ' selected' : '') + '>' + u + '</option>';
+      }).join('');
+      html += '<div class="urow" data-rid="' + esc(r.id) + '">' +
+        '<div class="in c-nm"><span class="lab">부위 · 자재명</span>' +
+          '<input class="input" type="text" data-f="name" value="' + esc(r.name) + '" maxlength="40" placeholder="거실 마감타일 600각" autocomplete="off"></div>' +
+        '<div class="in c-q"><span class="lab">1세대 물량</span>' +
+          '<input class="input mono" type="text" inputmode="decimal" data-f="qty" value="' + (num(r.qty) ? fmt(r.qty) : '') + '" placeholder="0"></div>' +
+        '<div class="in c-u"><span class="lab">단위</span>' +
+          '<select class="input" data-f="unit">' + unitOpts + '</select></div>' +
+        '<div class="in c-up"><span class="lab">할증 %</span>' +
+          '<input class="input mono" type="text" inputmode="decimal" data-f="up" value="' + (num(r.up) ? fmt(r.up) : '') + '" placeholder="5"></div>' +
+        '<div class="c-tot"><span class="tot-line"><b data-tot>' + fmt(tot) + '</b> <span class="u">' + esc(r.unit) + '</span></span></div>' +
+        '<div class="c-del"><button class="iconbtn danger" type="button" data-del-row aria-label="이 부위 삭제">✕</button></div>' +
+      '</div>';
+    });
+    box.innerHTML = html;
+  }
+
+  function renderOut(){
+    var ts = loadTypes();
+    var byUnit = {}, totalRows = 0;
+    ts.forEach(function(t){
+      t.rows.forEach(function(r){
+        var u = r.unit || '개';
+        byUnit[u] = (byUnit[u] || 0) + rowTotal(r, t.hh);
+        totalRows++;
+      });
+    });
+    var units = Object.keys(byUnit).sort(function(a,b){ return byUnit[b] - byUnit[a]; });
+    var who = ts.map(function(t){ return (t.name || '타입') + '×' + fmt(num(t.hh)); }).join(' + ');
+
+    $('outWho').textContent = ts.length ? who : '—';
+    if (!units.length){
+      $('outMain').textContent = '0';
+      $('outMainU').textContent = '—';
+      $('outLines').innerHTML = '';
+      $('outNote').textContent = '부위와 세대수를 넣으면 여기에 합계가 나옵니다.';
+      return;
+    }
+    $('outMain').textContent = fmt(byUnit[units[0]]);
+    $('outMainU').textContent = units[0];
+    var lines = '';
+    units.forEach(function(u, i){
+      lines += '<div class="ln' + (i === 0 ? ' sum' : '') + '"><span>' + esc(u) + ' 합계</span><span>' + fmt(byUnit[u]) + ' ' + esc(u) + '</span></div>';
+    });
+    $('outLines').innerHTML = lines;
+    $('outNote').textContent = '타입 ' + ts.length + '종 · 부위 ' + totalRows + '개 · 단위 ' + units.length + '종. 할증률이 이미 포함된 값입니다.';
+  }
+
+  function renderPresets(){
+    var html = '';
+    PRESETS.forEach(function(p){
+      html += '<button class="chip" type="button" data-preset="' + p.id + '">' + esc(p.label) + '</button>';
+    });
+    $('presetChips').innerHTML = html;
+  }
+
+  function updateSendNote(){
+    var m = meta();
+    var el = $('sendNote');
+    if (m.lastSend){
+      el.innerHTML = '최근 보냄: <b>' + esc(m.lastSend.text) + '</b><br>대장에서 실행물량을 실행예산서 값으로 맞춰 주세요.';
+    } else {
+      el.textContent = '아직 대장에 보낸 산출이 없습니다. 위 합계를 확인하고 버튼을 누르세요.';
+    }
+  }
+
+  function addRowTo(type, row){
+    type.rows.push({ id: uid('r'), name: row.name, qty: row.qty, unit: row.unit, up: row.up });
+  }
+
+
+  /* ========================================================
+     탭 2 : 자재 대장
+     ======================================================== */
+  function renderFilters(){
+    var items = loadItems();
+    var c = { all: items.length, bad:0, warn:0, ok:0 };
+    items.forEach(function(it){
+      var l = calc(it).level;
+      if (l === 2) c.bad++; else if (l === 1) c.warn++; else c.ok++;
+    });
+    $('cntAll').textContent = c.all;
+    $('cntBad').textContent = c.bad;
+    $('cntWarn').textContent = c.warn;
+    $('cntOk').textContent = c.ok;
+    Array.prototype.forEach.call($('filters').children, function(b){
+      b.setAttribute('aria-pressed', b.getAttribute('data-filter') === S.filter ? 'true' : 'false');
+    });
+
+    var trades = [];
+    items.forEach(function(it){
+      var t = (it.trade || '기타');
+      if (trades.indexOf(t) < 0) trades.push(t);
+    });
+    trades.sort();
+    var html = '<button class="chip" type="button" data-trade="all" aria-pressed="' + (S.trade === 'all' ? 'true' : 'false') + '">공종 전체</button>';
+    trades.forEach(function(t){
+      var n = items.filter(function(it){ return (it.trade || '기타') === t; }).length;
+      html += '<button class="chip" type="button" data-trade="' + esc(t) + '" aria-pressed="' + (S.trade === t ? 'true' : 'false') + '">' + esc(t) + ' <span class="cnt">' + n + '</span></button>';
+    });
+    $('tradeFilters').innerHTML = html;
+  }
+
+  function itemCard(it){
+    var c = calc(it);
+    var cls = levelClass(c.level);
+    var why = c.reasons.length ? c.reasons.slice(0, 2).map(function(r){ return r.t; }).join(' · ') : '계획대로 진행 중';
+    var dlCls = c.due === null ? '' : (c.due < 0 ? 'bad' : (c.due <= 3 ? 'warn' : 'ok'));
+    var fillCls = c.level === 2 ? 'bad' : (c.level === 1 ? 'warn' : '');
+    var rateW = Math.max(0, Math.min(100, c.rate));
+
+    var diffTxt, diffCls;
+    if (c.diff > 0.0001){ diffTxt = '초과 +' + fmt(c.diff); diffCls = 'bad'; }
+    else if (c.diff < -0.0001){ diffTxt = '여유 ' + fmt(-c.diff); diffCls = 'ok'; }
+    else { diffTxt = '예산 일치'; diffCls = ''; }
+
+    var unordTxt = c.unord > 0.0001 ? ('미발주 ' + fmt(c.unord)) : (c.unord < -0.0001 ? ('과발주 ' + fmt(-c.unord)) : '발주 완료');
+    var unordCls = c.unord > 0.0001 ? (c.orderBy !== null && c.orderBy < 0 ? 'bad' : 'warn') : (c.unord < -0.0001 ? 'warn' : 'ok');
+    var uninTxt = c.unin > 0.0001 ? ('미반입 ' + fmt(c.unin)) : (c.unin < -0.0001 ? ('과반입 ' + fmt(-c.unin)) : '전량 반입');
+    var uninCls = c.unin > 0.0001 ? (c.due !== null && c.due < 0 ? 'bad' : (c.due !== null && c.due <= 3 ? 'warn' : '')) : (c.unin < -0.0001 ? 'warn' : 'ok');
+
+    var dueTxt, orderByTxt;
+    if (it.due){
+      dueTxt = '<b>' + md(it.due) + '</b> 반입 <span class="dday ' + dlCls + '">' + dl(c.due) + '</span>';
+    } else {
+      dueTxt = '<span style="color:var(--ink-3)">반입 예정일 미입력</span>';
+    }
+    if (c.orderBy !== null){
+      orderByTxt = '발주 권장 ' + md(shiftIsoFromToday(c.orderBy)) + ' <span class="dday ' + (c.orderBy < 0 ? 'bad' : (c.orderBy <= 3 ? 'warn' : 'ok')) + '">' + dl(c.orderBy) + '</span>';
+    } else {
+      orderByTxt = '리드타임 ' + c.lead + '일';
+    }
+
+    return '<article class="mitem ' + cls + '" data-item="' + esc(it.id) + '" role="button" tabindex="0" aria-label="' + esc(it.name) + ' 수정">' +
+      '<div class="m-head">' +
+        '<div class="m-title">' +
+          '<span class="m-tag">' + esc(it.trade || '기타') + '</span>' +
+          '<span class="m-name">' + esc(it.name) + '</span><span class="m-unit">' + esc(it.unit) + '</span>' +
+        '</div>' +
+        '<span class="sig ' + cls + '"><i></i>' + levelWord(c.level) + '</span>' +
+      '</div>' +
+      '<div class="m-grid">' +
+        '<div class="m-cell"><div class="k">실행(예산)</div><div class="v">' + fmt(c.exec) + '</div><div class="d ' + diffCls + '">' + diffTxt + '</div></div>' +
+        '<div class="m-cell"><div class="k">도면 산출</div><div class="v">' + fmt(c.plan) + '</div><div class="d ' + unordCls + '">' + unordTxt + '</div></div>' +
+        '<div class="m-cell"><div class="k">발주</div><div class="v">' + fmt(c.order) + '</div><div class="d ' + uninCls + '">' + uninTxt + '</div></div>' +
+        '<div class="m-cell"><div class="k">반입</div><div class="v">' + fmt(c.inb) + '</div><div class="d ' + (c.rate >= 100 ? 'ok' : '') + '">' + fmtPct(c.rate) + '</div></div>' +
+      '</div>' +
+      '<div class="m-bar">' +
+        '<div class="lab"><span>반입률</span><span><b>' + fmtPct(c.rate) + '</b> · ' + (it.unit ? esc(it.unit) + ' 기준' : '') + '</span></div>' +
+        '<div class="track"><div class="fill ' + fillCls + '" style="width:' + rateW + '%"></div></div>' +
+      '</div>' +
+      '<div class="m-foot">' +
+        '<span class="m-due">' + dueTxt + ' · ' + orderByTxt + '</span>' +
+        '<span class="m-acts">' +
+          '<button class="iconbtn" type="button" data-edit="' + esc(it.id) + '" aria-label="수정">✎</button>' +
+          '<button class="iconbtn danger" type="button" data-del-item="' + esc(it.id) + '" aria-label="삭제">🗑</button>' +
+        '</span>' +
+      '</div>' +
+      '<div class="m-why">' + (c.level === 2 ? '▲ ' : (c.level === 1 ? '△ ' : '✓ ')) + esc(why) + '</div>' +
+    '</article>';
+  }
+
+  function shiftIsoFromToday(days){
+    var d = today0(); d.setDate(d.getDate() + days); return iso(d);
+  }
+
+  function renderBoard(items){
+    var sumOrder = 0, sumIn = 0, sumPlan = 0, bad = 0, warn = 0;
+    items.forEach(function(it){
+      var c = calc(it);
+      sumOrder += c.order; sumIn += c.inb; sumPlan += c.plan;
+      if (c.level === 2) bad++; else if (c.level === 1) warn++;
+    });
+    var base = sumOrder > 0 ? sumOrder : sumPlan;
+    var rate = base > 0 ? sumIn / base * 100 : 0;
+    $('kpiAll').textContent = items.length;
+    $('kpiBad').textContent = bad;
+    $('kpiWarn').textContent = warn;
+    $('kpiRate').textContent = fmtPct(rate);
+    $('barPct').textContent = fmtPct(rate);
+    $('barFill').style.width = Math.max(0, Math.min(100, rate)) + '%';
+    $('boardDate').textContent = iso(today0());
+  }
+
+  function renderLedger(){
+    var items = loadItems();
+    renderBoard(items);
+    renderFilters();
+
+    var list = items.filter(function(it){
+      if (S.filter !== 'all'){
+        var l = calc(it).level;
+        var want = S.filter === 'bad' ? 2 : (S.filter === 'warn' ? 1 : 0);
+        if (l !== want) return false;
+      }
+      if (S.trade !== 'all' && (it.trade || '기타') !== S.trade) return false;
+      return true;
+    });
+
+    var box = $('mlist');
+    if (!items.length){
+      box.innerHTML = '<div class="empty"><b>대장이 비어 있습니다</b>1번 탭에서 산출물량을 보내거나, + 자재 추가로 직접 넣으세요.</div>';
+    } else if (!list.length){
+      box.innerHTML = '<div class="empty"><b>조건에 맞는 자재가 없습니다</b>위 필터를 바꿔 보세요.</div>';
+    } else {
+      box.innerHTML = list.map(itemCard).join('');
+    }
+
+    var sampleOn = meta().sample;
+    if (sampleOn){
+      $('ledgerNote').innerHTML = '<b>예시 4종</b>을 미리 넣어 두었습니다. 카드를 눌러 실제 자재로 고치거나, 지우고 새로 넣으세요. 하나라도 고치면 이 안내는 사라집니다.';
+    } else {
+      $('ledgerNote').innerHTML = '카드를 누르면 수정, ✎는 수정, 🗑은 두 번 눌러 삭제입니다. 아래 <b>공유용 요약 복사</b>로 카톡에 바로 붙여넣을 수 있습니다.';
+    }
+  }
+
+  function clearSampleFlag(){
+    if (meta().sample){ setMeta({ sample:false }); }
+  }
+
+  /* ========================================================
+     공유용 요약 · CSV
+     ======================================================== */
+  function buildShare(){
+    var items = loadItems();
+    if (!items.length) return '';
+    var lines = [];
+    lines.push('[현장 자재·물량] ' + iso(today0()));
+    var byTrade = {};
+    items.forEach(function(it){
+      var t = it.trade || '기타';
+      if (!byTrade[t]) byTrade[t] = [];
+      byTrade[t].push(it);
+    });
+    Object.keys(byTrade).forEach(function(t){
+      lines.push('');
+      lines.push('■ ' + t);
+      byTrade[t].forEach(function(it){
+        var c = calc(it);
+        var s = '· ' + it.name + ' [' + it.unit + '] 산출 ' + fmt(c.plan) + ' / 발주 ' + fmt(c.order) + ' / 반입 ' + fmt(c.inb) + ' (' + fmtPct(c.rate) + ')';
+        if (c.unin > 0.0001) s += ' · 미반입 ' + fmt(c.unin);
+        if (c.unord > 0.0001) s += ' · 미발주 ' + fmt(c.unord);
+        if (it.due) s += ' · 반입 ' + md(it.due);
+        lines.push(s);
+      });
+    });
+
+    var bad = 0, warn = 0, sumOrder = 0, sumIn = 0, sumPlan = 0;
+    items.forEach(function(it){
+      var c = calc(it);
+      if (c.level === 2) bad++; else if (c.level === 1) warn++;
+      sumOrder += c.order; sumIn += c.inb; sumPlan += c.plan;
+    });
+    var base = sumOrder > 0 ? sumOrder : sumPlan;
+    lines.push('');
+    lines.push('■ 요약: ' + items.length + '종 · 위험 ' + bad + ' · 주의 ' + warn + ' · 반입 ' + fmtPct(base > 0 ? sumIn / base * 100 : 0));
+
+    var todo = [];
+    items.forEach(function(it){
+      var c = calc(it);
+      if (c.unord > 0.0001){
+        var when = c.orderBy === null ? '반입 예정일·리드타임 입력' : (c.orderBy < 0 ? '발주 밀림 ' + dl(c.orderBy) : '발주 ' + dl(c.orderBy) + '까지');
+        todo.push('· ' + it.name + ': 미발주 ' + fmt(c.unord) + it.unit + ' → ' + when);
+      } else if (c.unin > 0.0001 && c.due !== null && c.due < 0){
+        todo.push('· ' + it.name + ': 미반입 ' + fmt(c.unin) + it.unit + ' → 반입일 지남 ' + dl(c.due) + ', 업체 확인');
+      }
+    });
+    if (todo.length){
+      lines.push('');
+      lines.push('■ 이번 할 일');
+      todo.slice(0, 8).forEach(function(t){ lines.push(t); });
+    }
+    return lines.join('\n');
+  }
+
+  function csvCell(v){
+    var s = String(v == null ? '' : v);
+    if (/[",\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  function buildCsv(){
+    var head = ['공종','자재명','단위','실행물량(예산)','도면산출물량','발주물량','실제반입량','미발주잔량','미반입잔량','반입률(%)','실행대비산출차이','반입예정일','리드타임(일)','발주권장일','상태','메모'];
+    var rows = [head.map(csvCell).join(',')];
+    loadItems().forEach(function(it){
+      var c = calc(it);
+      rows.push([
+        it.trade || '기타', it.name, it.unit,
+        r2(c.exec), r2(c.plan), r2(c.order), r2(c.inb),
+        r2(c.unord), r2(c.unin), Math.round(c.rate * 10) / 10, r2(c.diff),
+        it.due || '', c.lead,
+        c.orderBy === null ? '' : shiftIsoFromToday(c.orderBy),
+        levelWord(c.level), it.memo || ''
+      ].map(csvCell).join(','));
+    });
+    return '\ufeff' + rows.join('\r\n');
+  }
+
+  function downloadFile(name, text, mime){
+    try {
+      var blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){
+        try { URL.revokeObjectURL(url); } catch(e){}
+        if (a.parentNode) a.parentNode.removeChild(a);
+      }, 2000);
+      return true;
+    } catch(e){ return false; }
+  }
+
+  function showTextModal(title, text){
+    var wrap = document.createElement('div');
+    wrap.className = 'modal open';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.innerHTML = '<div class="sheet">' +
+      '<div class="s-head"><h3>' + esc(title) + '</h3><button class="close" type="button" aria-label="닫기">✕</button></div>' +
+      '<p class="prose" style="margin-bottom:8px">아래 글을 길게 눌러 전체 선택한 뒤 복사하세요.</p>' +
+      '<textarea class="input" id="copyArea" rows="14" style="font-family:var(--mono);font-size:12px;text-align:left;white-space:pre;overflow:auto"></textarea>' +
+      '<div class="btn-row"><button class="btn primary block" type="button" data-sel>전체 선택</button></div>' +
+      '</div>';
+    document.body.appendChild(wrap);
+    var ta = wrap.querySelector('#copyArea');
+    ta.value = text;
+    function close(){ if (wrap.parentNode) wrap.parentNode.removeChild(wrap); }
+    wrap.addEventListener('click', function(e){
+      if (e.target === wrap || e.target.closest('[data-close]') || e.target.classList.contains('close')) close();
+      if (e.target.closest('[data-sel]')){
+        ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+        try { document.execCommand('copy'); } catch(err){}
+      }
+    });
+  }
+
+  function copyText(text){
+    if (!text){ toast('대장에 자재가 없습니다.'); return; }
+    function ok(){ toast('<b>복사했습니다.</b> 카톡·메신저에 붙여 넣으세요.'); }
+    function fb(){
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly','');
+        ta.style.position = 'fixed';
+        ta.style.top = '-1200px';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        var done = false;
+        try { done = document.execCommand('copy'); } catch(e){}
+        document.body.removeChild(ta);
+        if (done) ok(); else showTextModal('요약 복사', text);
+      } catch(e){ showTextModal('요약 복사', text); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(ok, fb);
+    } else {
+      fb();
+    }
+  }
+
+  /* ========================================================
+     자재 편집 시트
+     ======================================================== */
+  function openItem(id){
+    var it;
+    if (id){
+      it = null;
+      loadItems().forEach(function(x){ if (x.id === id) it = x; });
+      if (!it) return;
+    }
+    S.editing = id || null;
+    $('item-title').textContent = id ? '자재 수정' : '자재 추가';
+    $('it-trade').value = it ? (it.trade || '') : (S.trade !== 'all' ? S.trade : '');
+    $('it-name').value = it ? (it.name || '') : '';
+    $('it-unit').value = it ? (it.unit || '㎡') : '㎡';
+    $('it-exec').value = it && num(it.exec) ? fmt(it.exec) : '';
+    $('it-plan').value = it && num(it.plan) ? fmt(it.plan) : '';
+    $('it-order').value = it && num(it.order) ? fmt(it.order) : '';
+    $('it-in').value = it && num(it.inb) ? fmt(it.inb) : '';
+    $('it-due').value = it ? (it.due || '') : '';
+    $('it-lead').value = it ? String(num(it.lead) || '') : '7';
+    $('it-memo').value = it ? (it.memo || '') : '';
+    $('it-del').hidden = !id;
+    updateItemPreview();
+    openModal('modal-item');
+    setTimeout(function(){
+      try { (id ? $('it-plan') : $('it-name')).focus({ preventScroll:true }); } catch(e){}
+    }, 120);
+  }
+
+  function readItemForm(){
+    return {
+      trade: $('it-trade').value.trim() || '기타',
+      name: $('it-name').value.trim(),
+      unit: $('it-unit').value || '㎡',
+      exec: num($('it-exec').value),
+      plan: num($('it-plan').value),
+      order: num($('it-order').value),
+      inb: num($('it-in').value),
+      due: $('it-due').value || '',
+      lead: Math.max(0, Math.round(num($('it-lead').value))),
+      memo: $('it-memo').value.trim()
+    };
+  }
+
+  function updateItemPreview(){
+    var f = readItemForm();
+    var c = calc(f);
+    var parts = [];
+    var unordTxt = c.unord > 0.0001 ? ('미발주 ' + fmt(c.unord) + f.unit) : (c.unord < -0.0001 ? ('과발주 ' + fmt(-c.unord) + f.unit) : '발주 완료');
+    var uninTxt = c.unin > 0.0001 ? ('미반입 ' + fmt(c.unin) + f.unit) : (c.unin < -0.0001 ? ('과반입 ' + fmt(-c.unin) + f.unit) : '전량 반입');
+    parts.push(unordTxt + ' · ' + uninTxt + ' · 반입률 ' + fmtPct(c.rate));
+    if (c.orderBy !== null) parts.push('발주 권장일 ' + shiftIsoFromToday(c.orderBy) + ' (' + dl(c.orderBy) + ')');
+    if (c.level === 2) parts.push('<b style="color:var(--brick)">위험: ' + esc(c.reasons[0].t) + '</b>');
+    else if (c.level === 1) parts.push('<b style="color:var(--amber)">주의: ' + esc(c.reasons[0].t) + '</b>');
+    else parts.push('<b style="color:var(--ok)">정상</b>');
+    $('it-preview').innerHTML = parts.join('<br>');
+  }
+
+  function saveItemForm(){
+    var f = readItemForm();
+    if (!f.name){
+      toast('자재명을 넣어 주세요.');
+      $('it-name').focus();
+      return;
+    }
+    var it;
+    if (S.editing){
+      loadItems().forEach(function(x){ if (x.id === S.editing) it = x; });
+    }
+    var isNew = !it;
+    if (isNew) it = { id: uid('m'), seq: nextSeq(), src: '' };
+    it.trade = f.trade; it.name = f.name; it.unit = f.unit;
+    it.exec = f.exec; it.plan = f.plan; it.order = f.order; it.inb = f.inb;
+    it.due = f.due; it.lead = f.lead; it.memo = f.memo;
+    saveItem(it);
+    clearSampleFlag();
+    closeModal('modal-item');
+    renderLedger();
+    toast(isNew ? '<b>' + esc(it.name) + '</b> 카드를 만들었습니다.' : '<b>' + esc(it.name) + '</b> 저장했습니다.');
+  }
+
+  function deleteItem(id, btn){
+    var it = null;
+    loadItems().forEach(function(x){ if (x.id === id) it = x; });
+    if (!it) return;
+    armConfirm(btn, '정말 삭제', function(){
+      lsDel(K_ITEM + id);
+      clearSampleFlag();
+      if (S.editing === id){ closeModal('modal-item'); S.editing = null; }
+      renderLedger();
+      toast('<b>' + esc(it.name) + '</b> 삭제했습니다.');
+    });
+  }
+
+  /* ---------- 2단계 확인 ---------- */
+  function armConfirm(btn, label, fn){
+    if (btn.getAttribute('data-armed') === '1'){
+      disarm(btn, fn);
+      return;
+    }
+    btn.setAttribute('data-armed', '1');
+    btn.setAttribute('data-orig', btn.innerHTML);
+    btn.classList.add('armed');
+    if (!btn.classList.contains('iconbtn')) btn.textContent = label;
+    else btn.textContent = '✔';
+    btn._timer = setTimeout(function(){ resetConfirm(btn); }, 4000);
+  }
+  function disarm(btn, fn){
+    resetConfirm(btn);
+    if (fn) fn();
+  }
+  function resetConfirm(btn){
+    if (!btn) return;
+    clearTimeout(btn._timer);
+    if (btn.getAttribute('data-armed') === '1'){
+      btn.removeAttribute('data-armed');
+      btn.classList.remove('armed');
+      var orig = btn.getAttribute('data-orig');
+      if (orig != null) btn.innerHTML = orig;
+      btn.removeAttribute('data-orig');
+    }
+  }
+
+  /* ========================================================
+     탭 3 : 체크리스트
+     ======================================================== */
+  function renderChecks(){
+    var groups = [];
+    CHECKS.forEach(function(c){
+      if (groups.indexOf(c.g) < 0) groups.push(c.g);
+    });
+    var html = '';
+    groups.forEach(function(g){
+      var inG = CHECKS.filter(function(c){ return c.g === g; });
+      var doneG = inG.filter(function(c){ return lsGet(K_CHK + c.id, false); }).length;
+      html += '<div class="chk-head"><span class="t">' + esc(g) + '</span><span class="p"><b>' + doneG + '</b> / ' + inG.length + '</span></div>';
+      html += '<div class="chk">';
+      inG.forEach(function(c){
+        var on = lsGet(K_CHK + c.id, false);
+        html += '<label for="' + c.id + '">' +
+          '<input type="checkbox" id="' + c.id + '" data-chk="' + c.id + '"' + (on ? ' checked' : '') + '>' +
+          '<span class="box" aria-hidden="true"></span>' +
+          '<span class="tx">' + esc(c.t) + '<small>' + esc(c.s) + '</small></span>' +
+        '</label>';
+      });
+      html += '</div>';
+    });
+    $('chkList').innerHTML = html;
+    var done = CHECKS.filter(function(c){ return lsGet(K_CHK + c.id, false); }).length;
+    $('chkDone').textContent = done;
+    $('chkTotal').textContent = CHECKS.length;
+  }
+
+  /* ========================================================
+     모달
+     ======================================================== */
+  function openModal(id){
+    var m = $(id);
+    if (!m) return;
+    m.classList.add('open');
+    document.documentElement.style.overflow = 'hidden';
+  }
+  function closeModal(id){
+    var m = $(id);
+    if (!m) return;
+    m.classList.remove('open');
+    document.documentElement.style.overflow = '';
+  }
+  function closeAllModals(){
+    Array.prototype.forEach.call(document.querySelectorAll('.modal.open'), function(m){
+      m.classList.remove('open');
+    });
+    document.documentElement.style.overflow = '';
+  }
+
+  /* ========================================================
+     탭 전환
+     ======================================================== */
+  function showTab(name, silent){
+    S.tab = name;
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('.tabs [role=tab]'));
+    var panels = { unit: $('p-unit'), ledger: $('p-ledger'), guide: $('p-guide') };
+    tabs.forEach(function(t){
+      var on = t.getAttribute('data-tab') === name;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+    });
+    Object.keys(panels).forEach(function(k){
+      if (panels[k]) panels[k].hidden = (k !== name);
+    });
+    try { sessionStorage.setItem('mat.tab', name); } catch(e){}
+    try { if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name); } catch(e){}
+    if (name === 'unit'){ renderTypeChips(); renderUnitRows(); renderOut(); updateSendNote(); }
+    if (name === 'ledger'){ renderLedger(); }
+    if (name === 'guide'){ renderChecks(); }
+    if (!silent){ try { window.scrollTo({ top:0, behavior:'smooth' }); } catch(e){ window.scrollTo(0,0); } }
+  }
+
+  /* ========================================================
+     초기 데이터
+     ======================================================== */
+  function seedIfEmpty(){
+    var ts = loadTypes();
+    if (!ts.length){
+      var t1 = { id: uid('t'), seq: nextSeq(), name:'59A', hh:100, rows:[] };
+      [ { name:'거실 마감타일 600각', qty:32.4, unit:'㎡', up:7 },
+        { name:'욕실 벽타일 300각', qty:11.2, unit:'㎡', up:8 },
+        { name:'외벽 EPS 1호', qty:45.6, unit:'㎡', up:5 },
+        { name:'천장 석고보드 9.5T', qty:38.5, unit:'장', up:6 },
+        { name:'바닥 몰탈 40mm', qty:18.4, unit:'㎡', up:10 }
+      ].forEach(function(r){ addRowTo(t1, r); });
+      saveType(t1);
+
+      var t2 = { id: uid('t'), seq: nextSeq(), name:'84B', hh:60, rows:[] };
+      [ { name:'거실 마감타일 600각', qty:42.6, unit:'㎡', up:7 },
+        { name:'욕실 벽타일 300각', qty:14.8, unit:'㎡', up:8 },
+        { name:'외벽 EPS 1호', qty:58.2, unit:'㎡', up:5 },
+        { name:'천장 석고보드 9.5T', qty:47.2, unit:'장', up:6 }
+      ].forEach(function(r){ addRowTo(t2, r); });
+      saveType(t2);
+      S.typeId = t1.id;
+    }
+    var items = loadItems();
+    if (!items.length && !meta().seeded){
+      var samples = [
+        { trade:'타일', name:'600각 타일 (거실)', unit:'㎡', exec:3200, plan:3402, order:3400, inb:1200, due: shiftIso(-2), lead:7, memo:'예시 · 1차 1,200㎡ 입고' },
+        { trade:'단열', name:'외벽 EPS 1호', unit:'㎡', exec:4960, plan:4900, order:0, inb:0, due: shiftIso(9), lead:7, memo:'예시 · 발주 전' },
+        { trade:'수장', name:'석고보드 9.5T', unit:'장', exec:3850, plan:3850, order:3850, inb:2200, due: shiftIso(6), lead:5, memo:'예시 · 2차 반입 대기' },
+        { trade:'도기·수전', name:'양변기 (기본형)', unit:'개', exec:160, plan:160, order:160, inb:160, due:'', lead:10, memo:'예시 · 반입 완료' }
+      ];
+      samples.forEach(function(s){
+        s.id = uid('m'); s.seq = nextSeq(); s.src = '';
+        saveItem(s);
+      });
+      setMeta({ seeded:true, sample:true });
+    }
+  }
+
+  /* ========================================================
+     이벤트
+     ======================================================== */
+  function bind(){
+    /* 탭 */
+    Array.prototype.forEach.call(document.querySelectorAll('.tabs [role=tab]'), function(t){
+      t.addEventListener('click', function(){ showTab(t.getAttribute('data-tab')); });
+      t.addEventListener('keydown', function(e){
+        var tabs = Array.prototype.slice.call(document.querySelectorAll('.tabs [role=tab]'));
+        var i = tabs.indexOf(t), next = null;
+        if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
+        if (e.key === 'ArrowLeft') next = tabs[(i - 1 + tabs.length) % tabs.length];
+        if (next){ e.preventDefault(); next.focus(); next.click(); }
+      });
+    });
+
+    /* 타입 선택 */
+    $('typeChips').addEventListener('click', function(e){
+      var b = e.target.closest('[data-type]');
+      if (!b) return;
+      var t = getType(b.getAttribute('data-type'));
+      if (t){ S.typeId = t.id; renderTypeChips(); renderUnitRows(); renderOut(); }
+    });
+
+    /* 타입명·세대수 */
+    $('typeName').addEventListener('input', function(){
+      var t = currentType(); if (!t) return;
+      t.name = this.value;
+      saveType(t);
+      renderTypeChips();
+      renderOut();
+    });
+    $('typeHH').addEventListener('input', function(){
+      var t = currentType(); if (!t) return;
+      t.hh = num(this.value);
+      saveType(t);
+      renderTypeChips();
+      renderOut();
+      var rowBox = $('unitRows');
+      Array.prototype.forEach.call(rowBox.querySelectorAll('.urow'), function(row){
+        var r = null, rid = row.getAttribute('data-rid');
+        t.rows.forEach(function(x){ if (x.id === rid) r = x; });
+        if (r) row.querySelector('[data-tot]').textContent = fmt(rowTotal(r, t.hh));
+      });
+    });
+
+    /* 부위 행 입력 */
+    $('unitRows').addEventListener('input', function(e){
+      var row = e.target.closest('.urow'); if (!row) return;
+      var t = currentType(); if (!t) return;
+      var rid = row.getAttribute('data-rid');
+      var r = null;
+      t.rows.forEach(function(x){ if (x.id === rid) r = x; });
+      if (!r) return;
+      var f = e.target.getAttribute('data-f');
+      if (f === 'name') r.name = e.target.value;
+      else if (f === 'unit') r.unit = e.target.value;
+      else if (f === 'qty') r.qty = num(e.target.value);
+      else if (f === 'up') r.up = num(e.target.value);
+      saveType(t);
+      row.querySelector('[data-tot]').textContent = fmt(rowTotal(r, t.hh));
+      row.querySelector('.tot-line .u').textContent = r.unit;
+      renderOut();
+    });
+    $('unitRows').addEventListener('change', function(e){
+      if (e.target.getAttribute('data-f') === 'unit'){
+        var row = e.target.closest('.urow');
+        var t = currentType();
+        if (row && t){
+          var rid = row.getAttribute('data-rid');
+          t.rows.forEach(function(x){ if (x.id === rid) x.unit = e.target.value; });
+          saveType(t);
+          renderOut();
+        }
+      }
+    });
+    $('unitRows').addEventListener('click', function(e){
+      var b = e.target.closest('[data-del-row]');
+      if (!b) return;
+      var row = b.closest('.urow');
+      var t = currentType();
+      if (!row || !t) return;
+      var rid = row.getAttribute('data-rid');
+      armConfirm(b, '?', function(){
+        t.rows = t.rows.filter(function(x){ return x.id !== rid; });
+        saveType(t);
+        renderUnitRows(); renderOut();
+        toast('부위를 지웠습니다.');
+      });
+    });
+
+    /* 부위 추가 */
+    $('btnRowAdd').addEventListener('click', function(){
+      var t = currentType();
+      if (!t){
+        toast('먼저 <b>+ 타입 추가</b>로 타입을 만드세요.');
+        return;
+      }
+      addRowTo(t, { name:'', qty:0, unit:'㎡', up:5 });
+      saveType(t);
+      renderUnitRows(); renderOut();
+      var rows = $('unitRows').querySelectorAll('.urow');
+      var last = rows[rows.length - 1];
+      if (last){ try { last.querySelector('[data-f=name]').focus(); } catch(e){} }
+    });
+
+    /* 타입 추가·삭제 */
+    $('btnTypeAdd').addEventListener('click', function(){
+      var n = loadTypes().length + 1;
+      var t = { id: uid('t'), seq: nextSeq(), name:'타입' + n, hh:0, rows:[] };
+      addRowTo(t, { name:'', qty:0, unit:'㎡', up:5 });
+      saveType(t);
+      S.typeId = t.id;
+      renderTypeChips(); renderUnitRows(); renderOut();
+      try { $('typeName').focus(); $('typeName').select(); } catch(e){}
+      toast('새 타입을 만들었습니다. 타입명과 세대수를 넣으세요.');
+    });
+    $('btnTypeDel').addEventListener('click', function(e){
+      var btn = e.currentTarget;
+      var t = currentType();
+      if (!t) return;
+      if (loadTypes().length <= 1){
+        toast('타입은 최소 하나는 남겨야 합니다.');
+        return;
+      }
+      armConfirm(btn, '정말 삭제', function(){
+        lsDel(K_TYPE + t.id);
+        S.typeId = null;
+        renderTypeChips(); renderUnitRows(); renderOut();
+        toast('타입을 삭제했습니다.');
+      });
+    });
+
+    /* 프리셋 */
+    $('presetChips').addEventListener('click', function(e){
+      var b = e.target.closest('[data-preset]');
+      if (!b) return;
+      var t = currentType();
+      if (!t){
+        toast('먼저 <b>+ 타입 추가</b>로 타입을 만드세요.');
+        return;
+      }
+      var p = null;
+      PRESETS.forEach(function(x){ if (x.id === b.getAttribute('data-preset')) p = x; });
+      if (!p) return;
+      var added = 0;
+      p.rows.forEach(function(r){
+        var dup = t.rows.some(function(x){ return normKey(x.name) === normKey(r.name); });
+        if (!dup){ addRowTo(t, r); added++; }
+      });
+      saveType(t);
+      renderUnitRows(); renderOut();
+      toast(added ? '<b>' + esc(p.label) + '</b> ' + added + '개 부위를 넣었습니다. 물량만 현장에 맞게 고치세요.' : '이미 들어 있는 부위입니다.');
+    });
+
+    /* 대장으로 보내기 */
+    $('btnSend').addEventListener('click', function(){
+      var ts = loadTypes();
+      var agg = [], map = {};
+      ts.forEach(function(t){
+        t.rows.forEach(function(r){
+          var nm = String(r.name || '').trim();
+          if (!nm) return;
+          var q = rowTotal(r, t.hh);
+          if (!(q > 0)) return;
+          var key = normKey(nm) + '|' + r.unit;
+          if (!map[key]){
+            map[key] = { key:key, name:nm, unit:r.unit, qty:0 };
+            agg.push(map[key]);
+          }
+          map[key].qty += q;
+        });
+      });
+      if (!agg.length){
+        toast('보낼 산출물량이 없습니다. 부위와 세대수를 확인하세요.');
+        return;
+      }
+      var items = loadItems();
+      var created = 0, updated = 0;
+      agg.forEach(function(a){
+        var hit = null;
+        items.forEach(function(it){
+          if (it.src && it.src === a.key) hit = it;
+        });
+        if (!hit){
+          items.forEach(function(it){
+            if (!hit && normKey(it.name) === normKey(a.name) && it.unit === a.unit) hit = it;
+          });
+        }
+        if (hit){
+          hit.plan = r2(a.qty);
+          if (!num(hit.exec) || Math.abs(num(hit.exec)) < 0.0001) hit.exec = r2(a.qty);
+          if (!hit.trade) hit.trade = guessTrade(a.name);
+          hit.src = a.key;
+          saveItem(hit);
+          updated++;
+        } else {
+          var it = {
+            id: uid('m'), seq: nextSeq(), src: a.key,
+            trade: guessTrade(a.name), name: a.name, unit: a.unit,
+            exec: r2(a.qty), plan: r2(a.qty), order: 0, inb: 0,
+            due:'', lead:7, memo:'산출기에서 보냄'
+          };
+          saveItem(it);
+          created++;
+        }
+      });
+      clearSampleFlag();
+      var txt = '산출 ' + agg.length + '종 → 신규 ' + created + ' · 갱신 ' + updated;
+      setMeta({ lastSend: { text: txt, at: iso(today0()) } });
+      updateSendNote();
+      showTab('ledger');
+      toast('<b>대장에 넣었습니다.</b> ' + txt + '. 실행물량을 실행예산서 값으로 맞춰 주세요.');
+    });
+
+    /* 대장 필터 */
+    $('filters').addEventListener('click', function(e){
+      var b = e.target.closest('[data-filter]');
+      if (!b) return;
+      S.filter = b.getAttribute('data-filter');
+      renderLedger();
+    });
+    $('tradeFilters').addEventListener('click', function(e){
+      var b = e.target.closest('[data-trade]');
+      if (!b) return;
+      S.trade = b.getAttribute('data-trade');
+      renderLedger();
+    });
+
+    /* 대장 카드 */
+    $('mlist').addEventListener('click', function(e){
+      var del = e.target.closest('[data-del-item]');
+      if (del){ e.stopPropagation(); deleteItem(del.getAttribute('data-del-item'), del); return; }
+      var edit = e.target.closest('[data-edit]');
+      if (edit){ e.stopPropagation(); openItem(edit.getAttribute('data-edit')); return; }
+      var card = e.target.closest('[data-item]');
+      if (card) openItem(card.getAttribute('data-item'));
+    });
+    $('mlist').addEventListener('keydown', function(e){
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var card = e.target.closest('[data-item]');
+      if (card){ e.preventDefault(); openItem(card.getAttribute('data-item')); }
+    });
+
+    /* 자재 추가·복사·CSV */
+    $('btnAddItem').addEventListener('click', function(){ openItem(null); });
+    $('btnShare').addEventListener('click', function(){
+      var t = buildShare();
+      if (!t){ toast('대장에 자재가 없습니다. 먼저 자재를 넣으세요.'); return; }
+      copyText(t);
+    });
+    $('btnCsv').addEventListener('click', function(){
+      var items = loadItems();
+      if (!items.length){ toast('대장에 자재가 없습니다.'); return; }
+      var ok = downloadFile('현장-자재-대장-' + iso(today0()) + '.csv', buildCsv(), 'text/csv;charset=utf-8');
+      if (ok) toast('<b>CSV를 내려받았습니다.</b> 다운로드 폴더를 확인하세요.');
+      else showTextModal('CSV 내용', buildCsv().replace(/^\ufeff/, ''));
+    });
+
+    /* 편집 시트 */
+    ['it-exec','it-plan','it-order','it-in','it-due','it-lead','it-unit','it-trade','it-name'].forEach(function(id){
+      var el = $(id);
+      if (!el) return;
+      el.addEventListener('input', updateItemPreview);
+      el.addEventListener('change', updateItemPreview);
+    });
+    $('it-save').addEventListener('click', saveItemForm);
+    $('it-del').addEventListener('click', function(e){
+      if (!S.editing) return;
+      deleteItem(S.editing, e.currentTarget);
+    });
+
+    /* 체크리스트 */
+    $('chkList').addEventListener('change', function(e){
+      var cb = e.target.closest('[data-chk]');
+      if (!cb) return;
+      var id = cb.getAttribute('data-chk');
+      lsSet(K_CHK + id, !!cb.checked);
+      var done = CHECKS.filter(function(c){ return lsGet(K_CHK + c.id, false); }).length;
+      $('chkDone').textContent = done;
+      if (done === CHECKS.length) toast('<b>검수 체크를 모두 마쳤습니다.</b> 대장에 반입량을 기록하세요.');
+    });
+    $('btnChkReset').addEventListener('click', function(e){
+      var btn = e.currentTarget;
+      armConfirm(btn, '정말 초기화', function(){
+        CHECKS.forEach(function(c){ lsDel(K_CHK + c.id); });
+        renderChecks();
+        toast('체크를 초기화했습니다.');
+      });
+    });
+
+    /* 모달 */
+    document.addEventListener('click', function(e){
+      var open = e.target.closest('[data-modal]');
+      if (open){ openModal(open.getAttribute('data-modal')); return; }
+      if (e.target.closest('[data-close]')){ closeAllModals(); return; }
+      if (e.target.classList && e.target.classList.contains('modal')) closeAllModals();
+    });
+    document.addEventListener('keydown', function(e){
+      if (e.key === 'Escape') closeAllModals();
+    });
+  }
+
+  /* ========================================================
+     시작
+     ======================================================== */
+  function init(){
+    seedIfEmpty();
+    renderTypeChips();
+    renderUnitRows();
+    renderPresets();
+    renderOut();
+    updateSendNote();
+    renderLedger();
+    renderChecks();
+    bind();
+    var saved = 'unit';
+    try { saved = sessionStorage.getItem('mat.tab') || 'unit'; } catch(e){}
+    var hash = String(location.hash || '').replace('#','');
+    if (hash === 'ledger' || hash === 'guide' || hash === 'unit') saved = hash;
+    if (saved !== 'unit') showTab(saved, true);
+    window.addEventListener('hashchange', function(){
+      var h = String(location.hash || '').replace('#','');
+      if ((h === 'ledger' || h === 'guide' || h === 'unit') && h !== S.tab) showTab(h, true);
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
