@@ -1,0 +1,1880 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>카드 지출 스캔 · 연간 절약 계산기</title>
+<meta name="description" content="카드 사용내역 캡처를 올리면 브라우저 안에서 글자를 읽어 날짜·가맹점·금액을 정리하고, 카테고리별 지출과 새는 돈을 진단해 연간 절약 예상액까지 계산합니다. 이미지와 금액은 외부 서버로 전송되지 않습니다.">
+<meta name="theme-color" content="#F5F3EE">
+<link rel="canonical" href="https://jm198875-veggie.github.io/spend/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="카드 지출 스캔 · 연간 절약 계산기">
+<meta property="og:description" content="카드 내역 캡처를 올리면 구독·배달·카페가 얼마인지 자동으로 갈라 주고, 지금 줄일 수 있는 금액을 연간으로 보여드립니다.">
+<meta property="og:url" content="https://jm198875-veggie.github.io/spend/">
+<meta property="og:locale" content="ko_KR">
+<meta name="robots" content="index,follow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2314181F'/%3E%3Crect x='26' y='18' width='48' height='64' rx='5' fill='%23F4F1EA'/%3E%3Cg fill='%230E6B52'%3E%3Crect x='33' y='30' width='26' height='4' rx='2'/%3E%3Crect x='33' y='41' width='34' height='4' rx='2'/%3E%3Crect x='33' y='52' width='20' height='4' rx='2'/%3E%3C/g%3E%3Crect x='33' y='64' width='34' height='7' rx='3' fill='%23D97757'/%3E%3C/svg%3E">
+<style>
+/* ============================================================
+   카드 지출 스캔 · 연간 절약 계산기 — 단일 파일 정적 웹앱
+   톤: 종이 영수증 + 장부. 형광펜으로 '아낀 돈'을 표시.
+   숫자는 등폭(tabular), 결과는 계산기 액정처럼 어두운 판에.
+   ============================================================ */
+:root{
+  --paper:#F5F3EE;
+  --paper-2:#EDE9E1;
+  --card:#FFFFFF;
+  --ink:#12171F;
+  --ink-2:#5B6472;
+  --ink-3:#8A929E;
+  --line:#E4DFD6;
+  --line-2:#D3CCC0;
+  --accent:#0E6B52;
+  --accent-2:#0A5541;
+  --accent-soft:#E5F0EA;
+  --warn:#B4400E;
+  --warn-soft:#FAECE3;
+  --mark:#D8F06A;
+  --display-bg:#14181F;
+  --display-bg-2:#1D232C;
+  --display-ink:#F6F3EC;
+  --display-dim:#A6AEBA;
+  --radius:18px;
+  --shadow:0 1px 2px rgba(18,23,31,.05), 0 10px 28px -20px rgba(18,23,31,.35);
+  --font:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,-apple-system,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,"Roboto Mono",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#10141A; --paper-2:#161B22; --card:#1A2029; --ink:#F1EEE7; --ink-2:#AEB6C2;
+    --ink-3:#7E8795; --line:#2A313B; --line-2:#3A424E;
+    --accent:#3FBF95; --accent-2:#2FA37C; --accent-soft:#172A24;
+    --warn:#F08A5D; --warn-soft:#2B1D16;
+    --mark:#9BBF3A;
+    --display-bg:#0B0E13; --display-bg-2:#141A22;
+    --display-ink:#F6F3EC; --display-dim:#9AA3B0;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 30px -22px rgba(0,0,0,.9);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;padding-top:env(safe-area-inset-top);background:var(--paper);color:var(--ink);font-family:var(--font);
+  font-size:15px;line-height:1.55;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere;
+}
+h1,h2,h3,h4,p,ul,ol,dl,dd,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+button{font:inherit;color:inherit;letter-spacing:inherit}
+a{color:var(--accent)}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px calc(72px + env(safe-area-inset-bottom))}
+
+/* ---------- 헤더 ---------- */
+.hero{position:relative;padding:24px 0 16px;overflow:hidden}
+.hero::before{
+  content:"";position:absolute;inset:-40px -16px auto -16px;height:230px;pointer-events:none;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--accent) 8%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--accent) 8%, transparent) 1px, transparent 1px);
+  background-size:24px 24px;
+  -webkit-mask-image:linear-gradient(to bottom, #000 0%, transparent 92%);
+  mask-image:linear-gradient(to bottom, #000 0%, transparent 92%);
+}
+.hero-top{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:13.5px;letter-spacing:-.02em}
+.brand-mark{width:26px;height:26px;border-radius:8px;background:var(--display-bg);color:var(--display-ink);display:grid;place-items:center;font-size:13px;flex:none}
+.brand span.dot{color:var(--accent);font-weight:900}
+.env{font-family:var(--mono);font-size:10.5px;color:var(--ink-2);border:1px solid var(--line-2);border-radius:999px;padding:4px 9px;background:color-mix(in srgb, var(--card) 70%, transparent);white-space:nowrap}
+.hero h1{position:relative;font-size:clamp(23px,7.2vw,33px);line-height:1.3;font-weight:800;letter-spacing:-.035em}
+.hero h1 em{font-style:normal;color:var(--ink);padding:0 4px;border-radius:5px;background:linear-gradient(180deg, transparent 52%, var(--mark) 52%, var(--mark) 88%, transparent 88%)}
+.hero p{position:relative;margin-top:10px;color:var(--ink-2);font-size:13.5px;line-height:1.62;max-width:34em}
+.pills{position:relative;display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.pill{font-size:11.5px;font-weight:600;color:var(--ink-2);background:color-mix(in srgb, var(--card) 85%, transparent);border:1px solid var(--line);border-radius:999px;padding:5px 10px;display:inline-flex;align-items:center;gap:5px}
+.pill i{width:6px;height:6px;border-radius:50%;background:var(--accent);display:block}
+
+/* ---------- 카드 ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 15px;box-shadow:var(--shadow);margin-bottom:14px}
+.card > h2{font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--ink-3);text-transform:uppercase;display:flex;align-items:center;gap:8px;margin-bottom:13px}
+.card > h2::after{content:"";flex:1;height:1px;background:var(--line)}
+.card > h2 b{font-family:var(--mono);font-size:10.5px;background:var(--accent-soft);color:var(--accent-2);border-radius:6px;padding:2px 6px;letter-spacing:0}
+.grid2{display:grid;gap:12px;grid-template-columns:1fr}
+@media (min-width:740px){.grid2{grid-template-columns:1fr 1fr}}
+
+/* 개인정보 안심 */
+.safe{
+  display:flex;gap:10px;align-items:flex-start;background:var(--accent-soft);border:1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+  border-radius:14px;padding:12px 13px;margin-bottom:14px;
+}
+.safe svg{width:17px;height:17px;flex:none;margin-top:1px;color:var(--accent)}
+.safe p{font-size:12px;line-height:1.6;color:var(--accent-2);font-weight:600}
+.safe p b{font-weight:800}
+
+/* ---------- 입력 ---------- */
+.field{display:block;margin-bottom:13px}
+.field:last-child{margin-bottom:0}
+.field-label{display:flex;align-items:baseline;gap:6px;font-size:13px;font-weight:700;margin-bottom:6px}
+.field-label em{font-style:normal;font-size:11px;font-weight:600;color:var(--ink-3)}
+input[type=text],input[type=number],select,textarea{
+  width:100%;font-family:var(--font);font-size:16px;line-height:1.3;color:var(--ink);
+  background:var(--paper);border:1px solid var(--line-2);border-radius:12px;padding:11px 12px;
+  appearance:none;-webkit-appearance:none;transition:border-color .15s,box-shadow .15s,background .15s;
+}
+input[type=text]:focus,input[type=number]:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);background:var(--card);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent)}
+select{cursor:pointer;font-weight:600}
+textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-family:var(--mono);letter-spacing:-.02em}
+.hint{display:block;margin-top:6px;font-size:11.5px;color:var(--ink-3);line-height:1.5}
+.hint.warn{color:var(--warn)}
+
+/* 샘플 버튼 */
+.samples{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:14px}
+@media (min-width:600px){.samples{grid-template-columns:1fr 1fr}}
+.sample{
+  display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;
+  border:1px solid var(--line-2);background:var(--paper);border-radius:13px;padding:11px 12px;transition:all .15s;
+}
+.sample:hover{border-color:var(--accent);background:var(--accent-soft)}
+.sample:active{transform:scale(.99)}
+.sample .ico{width:30px;height:30px;border-radius:9px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:15px;flex:none}
+.sample b{display:block;font-size:13px;font-weight:800}
+.sample small{display:block;font-size:10.5px;color:var(--ink-3);font-weight:600;margin-top:1px;line-height:1.4}
+.sample .go{margin-left:auto;color:var(--ink-3);font-size:13px;flex:none}
+
+/* 드롭존 (영수증 톱니) */
+.drop{
+  position:relative;display:block;border:1.5px dashed var(--line-2);border-radius:14px;background:var(--paper);
+  padding:20px 14px;text-align:center;cursor:pointer;transition:all .16s;
+}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop .dz-ico{font-size:22px;line-height:1;display:block;margin-bottom:7px}
+.drop b{display:block;font-size:13.5px;font-weight:800}
+.drop small{display:block;margin-top:3px;font-size:11.5px;color:var(--ink-3);line-height:1.5}
+
+/* 썸네일 */
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:9px;margin-top:11px}
+.thumbs:empty{display:none}
+.thumb{border:1px solid var(--line);border-radius:11px;overflow:hidden;background:var(--paper);position:relative}
+.thumb img{display:block;width:100%;height:78px;object-fit:cover;background:var(--paper-2)}
+.thumb .st{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:5px 6px;line-height:1.3;color:var(--ink-2)}
+.thumb .st .dot{width:6px;height:6px;border-radius:50%;background:var(--ink-3);flex:none}
+.thumb .st.run .dot{background:#D9A22B}
+.thumb .st.ok .dot{background:var(--accent)}
+.thumb .st.err .dot{background:var(--warn)}
+.thumb .x{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(15,18,24,.62);color:#fff;font-size:10px;display:grid;place-items:center;cursor:pointer}
+
+/* 진행 */
+.prog{margin-top:11px}
+.prog[hidden]{display:none}
+.prog .pt{display:flex;align-items:baseline;gap:8px;font-size:11.5px;font-weight:700;color:var(--ink-2);margin-bottom:5px}
+.prog .pt span{margin-left:auto;font-family:var(--mono);color:var(--ink-3);font-weight:600}
+.prog .pb{height:6px;border-radius:99px;background:var(--paper-2);overflow:hidden}
+.prog .pb i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--accent),#4E7FB8);transition:width .3s}
+
+/* 직접 추가 */
+.addbox{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.addbox .wide{grid-column:1/-1}
+@media (min-width:600px){.addbox{grid-template-columns:1.4fr .7fr .9fr auto}}
+@media (min-width:600px){.addbox .wide{grid-column:auto}}
+.addbox input,.addbox select{padding:10px 11px;font-size:14px}
+.addbox input.amt{text-align:right;font-family:var(--mono);font-weight:700;font-variant-numeric:tabular-nums}
+
+/* ---------- 결과판 ---------- */
+.display{position:relative;background:var(--display-bg);color:var(--display-ink);border-radius:22px;padding:16px 17px 17px;margin-bottom:14px;box-shadow:0 18px 40px -28px rgba(0,0,0,.8);overflow:hidden}
+.display::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 80% at 88% 0%, rgba(255,255,255,.07), transparent 60%)}
+.tape{height:10px;margin:-16px -17px 13px;background-image:repeating-linear-gradient(to right, color-mix(in srgb, var(--accent) 65%, var(--display-ink)) 0 1px, transparent 1px 26px),repeating-linear-gradient(to right, rgba(255,255,255,.2) 0 1px, transparent 1px 6px);background-size:100% 10px,100% 4px;background-position:bottom left,bottom left;background-repeat:repeat-x}
+.d-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:12px;font-weight:700;color:var(--display-dim);letter-spacing:.02em}
+.d-head .tag{margin-left:auto;font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.1);color:var(--display-ink);white-space:nowrap}
+.d-num{font-family:var(--mono);font-size:clamp(30px,9.4vw,44px);font-weight:700;line-height:1.1;letter-spacing:-.045em;margin:6px 0 3px;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
+.d-num small{font-family:var(--font);font-size:13px;font-weight:600;color:var(--display-dim);letter-spacing:0}
+.d-sub{font-size:12.5px;color:var(--display-dim);line-height:1.55}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin-top:14px;border-top:1px solid rgba(255,255,255,.11);padding-top:4px}
+@media (min-width:560px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi{padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07);min-width:0}
+@media (min-width:560px){.kpi{padding:10px 0 0;border-bottom:0}}
+.kpi dt{font-size:11px;color:var(--display-dim);font-weight:600;line-height:1.35}
+.kpi dd{margin:3px 0 0;font-family:var(--mono);font-size:14.5px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:560px){.kpi dd{font-size:15px}}
+.kpi dd.pos{color:#5FD3A8}
+.kpi dd.warnc{color:#F2A57E}
+.bar{display:flex;height:7px;border-radius:99px;overflow:hidden;margin-top:14px;background:rgba(255,255,255,.1)}
+.bar i{display:block;height:100%;transition:width .35s ease}
+.bar .b1{background:#3FBF95}
+.bar .b2{background:#4E7FB8}
+.bar-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:10.5px;color:var(--display-dim)}
+.bar-legend span{display:inline-flex;align-items:center;gap:5px}
+.bar-legend b{width:7px;height:7px;border-radius:2px;display:block}
+
+/* ---------- 섹션 헤딩 ---------- */
+.sec-h{display:flex;align-items:center;gap:8px;margin:22px 0 10px;font-size:13px;font-weight:800}
+.sec-h .n{font-family:var(--mono);font-size:10px;background:var(--accent-soft);color:var(--accent-2);border-radius:6px;padding:3px 6px}
+.sec-h::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* ---------- 카테고리 막대 ---------- */
+.cats{display:grid;gap:10px}
+.cat-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 9px;align-items:center;font-size:12px}
+.cat-row .nm{display:flex;align-items:center;gap:6px;font-weight:700;font-size:12.5px;overflow:hidden}
+.cat-row .nm i{width:8px;height:8px;border-radius:3px;flex:none}
+.cat-row .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat-row .vl{text-align:right;font-family:var(--mono);font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.03em;white-space:nowrap}
+.cat-row .vl small{font-family:var(--font);font-size:10.5px;font-weight:600;color:var(--ink-3);margin-left:5px;letter-spacing:0}
+.cat-row .tr{grid-column:1/-1;height:9px;background:var(--paper-2);border-radius:99px;overflow:hidden}
+.cat-row .tr i{display:block;height:100%;border-radius:99px;transition:width .3s ease}
+
+/* ---------- 진단 카드 ---------- */
+.diag{display:grid;gap:9px}
+.dg{border:1px solid var(--line);border-left:3px solid var(--line-2);border-radius:12px;padding:11px 12px;background:var(--paper)}
+.dg.hot{border-left-color:var(--warn);background:var(--warn-soft)}
+.dg.tip{border-left-color:var(--accent);background:var(--accent-soft)}
+.dg.good{border-left-color:#4E7FB8}
+.dg b{display:block;font-size:12.8px;font-weight:800;margin-bottom:3px;line-height:1.4}
+.dg p{font-size:12px;color:var(--ink-2);line-height:1.6}
+.dg.hot p{color:var(--warn)}
+.dg.good p{color:var(--ink-2)}
+.dg a{font-size:11.5px;font-weight:800;display:inline-block;margin-top:5px;text-decoration:underline;text-underline-offset:3px}
+.empty{font-size:12px;color:var(--ink-3);background:var(--paper);border:1px dashed var(--line-2);border-radius:12px;padding:16px;text-align:center;line-height:1.6}
+
+/* ---------- 시뮬레이터 ---------- */
+.sims{display:grid;gap:9px}
+.sim{border:1px solid var(--line-2);border-radius:13px;padding:11px 12px;background:var(--paper);transition:border-color .15s,background .15s}
+.sim.on{border-color:color-mix(in srgb, var(--accent) 40%, transparent);background:color-mix(in srgb, var(--accent-soft) 70%, var(--card))}
+.sim-top{display:flex;align-items:center;gap:9px}
+.sim-top input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--accent);flex:none;cursor:pointer}
+.sim-top label{font-size:13px;font-weight:800;cursor:pointer;flex:1;min-width:0}
+.sim-amt{font-family:var(--mono);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.03em;color:var(--accent-2);white-space:nowrap}
+.sim:not(.on) .sim-amt{color:var(--ink-3)}
+.sim-note{display:block;font-size:11px;color:var(--ink-3);margin-top:3px;line-height:1.5;padding-left:27px}
+.sim-rate{display:flex;align-items:center;gap:9px;margin-top:8px;padding-left:27px}
+.sim-rate input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:22px;background:transparent;cursor:pointer}
+.sim-rate input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:99px;background:linear-gradient(to right,var(--accent) 0 var(--pct,30%),var(--line-2) var(--pct,30%) 100%)}
+.sim-rate input[type=range]::-moz-range-track{height:5px;border-radius:99px;background:var(--line-2)}
+.sim-rate input[type=range]::-moz-range-progress{height:5px;border-radius:99px;background:var(--accent)}
+.sim-rate input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);border:2px solid var(--card);margin-top:-6px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sim-rate input[type=range]::-moz-range-thumb{width:14px;height:14px;border:2px solid var(--card);border-radius:50%;background:var(--accent)}
+.sim-rate .rv{font-family:var(--mono);font-size:11.5px;font-weight:700;color:var(--ink-2);min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
+.sim-sum{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:12px;padding-top:11px;border-top:1px solid var(--line)}
+.sim-sum span{font-size:12px;font-weight:700;color:var(--ink-2)}
+.sim-sum b{font-family:var(--mono);font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em;color:var(--accent-2)}
+
+/* ---------- 내역 목록 ---------- */
+.listwrap{border:1px solid var(--line);border-radius:var(--radius);background:var(--card);box-shadow:var(--shadow);margin-bottom:14px;overflow:hidden}
+.listwrap > summary{list-style:none;display:flex;align-items:center;gap:9px;padding:14px 15px;cursor:pointer;font-size:12px;font-weight:800;letter-spacing:.05em;color:var(--ink-3);text-transform:uppercase}
+.listwrap > summary::-webkit-details-marker{display:none}
+.listwrap > summary .cnt{font-family:var(--mono);font-size:10.5px;background:var(--accent-soft);color:var(--accent-2);border-radius:6px;padding:2px 6px;letter-spacing:0}
+.listwrap > summary .tot{margin-left:auto;font-family:var(--mono);font-size:12.5px;font-weight:800;color:var(--ink);letter-spacing:-.03em;font-variant-numeric:tabular-nums;text-transform:none}
+.listwrap > summary::after{content:"▾";font-size:11px;color:var(--ink-3);margin-left:6px}
+.listwrap[open] > summary::after{content:"▴"}
+.listbody{padding:0 13px 14px}
+.rows{display:grid;gap:7px}
+.row{border:1px solid var(--line);border-radius:12px;padding:8px 9px;background:var(--paper)}
+.row .l1{display:flex;align-items:center;gap:7px}
+.row .l1 input.m{flex:1;min-width:0;border:0;background:transparent;padding:3px 0;font-size:13.5px;font-weight:700;border-radius:0}
+.row .l1 input.m:focus{box-shadow:none;border-bottom:1px solid var(--accent);background:transparent}
+.row .l1 input.a{width:88px;flex:none;border:0;background:transparent;padding:3px 0;text-align:right;font-family:var(--mono);font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.row .l1 input.a:focus{box-shadow:none;border-bottom:1px solid var(--accent)}
+.row .l1 .unit{font-size:10.5px;font-weight:700;color:var(--ink-3);flex:none;margin-left:-3px}
+.row .l2{display:flex;align-items:center;gap:6px;margin-top:5px}
+.row .l2 input.d{width:74px;flex:none;border:1px solid var(--line-2);background:var(--card);border-radius:8px;padding:4px 6px;font-family:var(--mono);font-size:11px;text-align:center;font-weight:700;color:var(--ink-2)}
+.row .l2 select{flex:1;min-width:0;border:1px solid var(--line-2);background:var(--card);border-radius:8px;padding:4px 6px;font-size:11.5px;font-weight:700}
+.row .l2 input.d:focus,.row .l2 select:focus{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 20%, transparent)}
+.row .l2 .del{width:26px;height:26px;flex:none;border:1px solid var(--line-2);background:var(--card);border-radius:8px;color:var(--ink-3);font-size:11px;display:grid;place-items:center;cursor:pointer}
+.row .l2 .del:hover{border-color:var(--warn);color:var(--warn)}
+.listfoot{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.listfoot .info{font-size:11.5px;color:var(--ink-3);line-height:1.5}
+
+/* ---------- 버튼 ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:100%;border:1px solid var(--line-2);background:var(--card);color:var(--ink);border-radius:13px;padding:12px 15px;font-size:13.5px;font-weight:800;cursor:pointer;transition:all .15s}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn:active{transform:scale(.99)}
+.btn.solid{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.solid:hover{background:var(--accent-2);color:#fff}
+@media (prefers-color-scheme: dark){.btn.solid,.btn.solid:hover{color:#07130F}}
+.btn.sm{padding:9px 12px;font-size:12.5px;width:auto}
+.btn.danger{border-color:var(--warn);color:var(--warn)}
+.btn svg{width:15px;height:15px;flex:none}
+.btn-row{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px}
+@media (min-width:520px){.btn-row{grid-template-columns:1fr 1fr}}
+
+/* ---------- FAQ / 기준 ---------- */
+.faq{border-bottom:1px solid var(--line)}
+.faq:last-of-type{border-bottom:0}
+.faq summary{list-style:none;display:flex;gap:10px;align-items:flex-start;padding:13px 0;cursor:pointer;font-size:13.5px;font-weight:700;line-height:1.45}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary .idx{font-family:var(--mono);font-size:10.5px;color:var(--accent);font-weight:700;padding-top:2px;flex:none}
+.faq summary::after{content:"+";margin-left:auto;font-weight:400;font-size:18px;line-height:1;color:var(--ink-3);flex:none}
+.faq[open] summary::after{content:"–"}
+.faq .body{padding:0 0 15px 26px;font-size:12.8px;color:var(--ink-2);line-height:1.7}
+.faq .body p + p{margin-top:8px}
+.faq .body strong{color:var(--ink);font-weight:700}
+.faq .body ul{margin-top:7px;display:grid;gap:5px}
+.faq .body li{position:relative;padding-left:11px}
+.faq .body li::before{content:"";position:absolute;left:0;top:.62em;width:4px;height:4px;border-radius:50%;background:var(--line-2)}
+.basis{background:var(--paper-2);border:1px solid var(--line);border-radius:14px;padding:0 14px}
+.basis summary{list-style:none;padding:12px 0;font-size:12px;font-weight:700;color:var(--ink-2);cursor:pointer;display:flex;align-items:center;gap:7px}
+.basis summary::-webkit-details-marker{display:none}
+.basis summary::after{content:"▾";margin-left:auto;font-size:11px;color:var(--ink-3)}
+.basis[open] summary::after{content:"▴"}
+.basis .body{padding-bottom:13px;font-size:11.5px;color:var(--ink-2);line-height:1.65;display:grid;gap:6px}
+
+/* ---------- 상호 링크 ---------- */
+.xlink{display:flex;align-items:center;gap:10px;padding:12px 13px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--shadow);margin-bottom:9px;text-decoration:none;color:var(--ink);transition:border-color .15s}
+.xlink:hover{border-color:var(--accent)}
+.xlink .ico{width:32px;height:32px;border-radius:10px;background:var(--paper-2);display:grid;place-items:center;font-size:15px;flex:none}
+.xlink .tx{min-width:0}
+.xlink b{display:block;font-size:12.8px;font-weight:800}
+.xlink small{display:block;font-size:11px;color:var(--ink-3);font-weight:600;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xlink .go{margin-left:auto;color:var(--ink-3);font-size:13px;flex:none}
+
+/* ---------- 푸터 ---------- */
+.foot{margin-top:24px;padding-top:16px;border-top:1px solid var(--line);color:var(--ink-3);font-size:11.5px;line-height:1.7}
+.foot .links{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px}
+.foot button.link,.foot a.link{border:0;background:none;padding:0;color:var(--ink-2);font-size:11.5px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.foot p + p{margin-top:6px}
+
+/* ---------- 모달 ---------- */
+.modal{position:fixed;inset:0;z-index:80;display:none;align-items:flex-end;justify-content:center;background:rgba(10,13,18,.5);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);padding:0}
+.modal.open{display:flex;animation:fadeIn .18s ease-out}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.sheet{background:var(--card);width:100%;max-width:640px;max-height:88vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));animation:sheetUp .26s cubic-bezier(.2,.8,.2,1) both;-webkit-overflow-scrolling:touch}
+@media (min-width:780px){.modal{align-items:center;padding:24px}.sheet{border-radius:22px}}
+@keyframes sheetUp{from{transform:translateY(18px);opacity:.6}to{transform:none;opacity:1}}
+.sheet .s-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.sheet h3{font-size:16.5px;font-weight:800;letter-spacing:-.02em}
+.sheet .close{margin-left:auto;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center;font-size:15px;cursor:pointer;flex:none;color:var(--ink-2)}
+.sheet .prose{font-size:12.8px;color:var(--ink-2);line-height:1.75}
+.sheet .prose h4{font-size:12.5px;font-weight:800;color:var(--ink);margin:15px 0 6px}
+.sheet .prose h4:first-child{margin-top:0}
+.sheet .prose p + p{margin-top:8px}
+.sheet .prose ul{display:grid;gap:5px;margin:6px 0}
+.sheet .prose li{position:relative;padding-left:12px}
+.sheet .prose li::before{content:"·";position:absolute;left:2px;top:0;color:var(--accent);font-weight:900}
+.sheet textarea{width:100%;height:250px;border:1px solid var(--line-2);border-radius:12px;background:var(--paper);padding:11px;font-family:var(--mono);font-size:12px;line-height:1.65;color:var(--ink);resize:vertical}
+
+/* ---------- 토스트 ---------- */
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,14px);background:var(--display-bg);color:var(--display-ink);font-size:12.5px;font-weight:700;padding:11px 17px;border-radius:999px;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 10px 30px -12px rgba(0,0,0,.6);max-width:88vw;text-align:center;line-height:1.45}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+
+  <header class="hero">
+    <div class="hero-top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">💳</span>
+        <span>카드 지출<span class="dot">·</span>절약 계산기</span>
+      </div>
+      <span class="env">브라우저에서만 분석</span>
+    </div>
+    <h1>카드값, 어디서 새는지<br><em>한 장에</em> 정리해 드립니다</h1>
+    <p>카드사 앱 사용내역 캡처를 올리거나 텍스트로 붙여넣으면 날짜·가맹점·금액을 읽어 카테고리로 나눠 줍니다. 구독·배달·카페가 얼마인지 확인하고, 지금 줄일 수 있는 금액을 <b>연간</b>으로 보세요.</p>
+    <div class="pills">
+      <span class="pill"><i></i>이미지·금액 서버 전송 없음</span>
+      <span class="pill"><i></i>가입 없이 무료</span>
+      <span class="pill"><i></i>내역은 이 기기에만 저장</span>
+    </div>
+  </header>
+
+  <div class="safe">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+    <p><b>업로드한 카드 내역 이미지와 금액은 외부 서버에 저장되지 않고 브라우저 안에서만 분석됩니다.</b> 글자 인식(OCR)은 오픈소스 엔진(tesseract.js)을 내려받아 이 기기에서 직접 돌립니다. 정리한 내역은 이 브라우저 저장소에만 남고, [전체 지우기]로 언제든 지울 수 있습니다.</p>
+  </div>
+
+  <!-- ========== ① 내역 가져오기 ========== -->
+  <section class="card">
+    <h2><b>01</b> 내역 가져오기</h2>
+
+    <div class="samples">
+      <button class="sample" type="button" id="btn-sample-office">
+        <span class="ico" aria-hidden="true">🧑‍💻</span>
+        <span><b>직장인 1개월 샘플</b><small>카페·배달·구독이 많은 30대 직장인</small></span>
+        <span class="go" aria-hidden="true">불러오기</span>
+      </button>
+      <button class="sample" type="button" id="btn-sample-family">
+        <span class="ico" aria-hidden="true">🏠</span>
+        <span><b>신혼·가정 1개월 샘플</b><small>마트·관리비·보험 고정지출이 큰 맞벌이</small></span>
+        <span class="go" aria-hidden="true">불러오기</span>
+      </button>
+    </div>
+
+    <label class="drop" id="drop" for="fileInput">
+      <span class="dz-ico" aria-hidden="true">🧾</span>
+      <b>카드 사용내역 캡처 올리기</b>
+      <small>여러 장 한 번에 · 드래그해서 놓아도 됩니다 · JPG·PNG</small>
+      <input id="fileInput" type="file" accept="image/*" multiple class="sr">
+    </label>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="prog" id="ocrProg" hidden>
+      <div class="pt"><span id="ocrLabel">글자 읽는 중…</span><span id="ocrPct">0%</span></div>
+      <div class="pb"><i id="ocrBar"></i></div>
+    </div>
+    <p class="hint" id="ocrHint">처음 한 번은 인식 엔진(약 15MB)을 내려받느라 20~40초 걸릴 수 있습니다. 읽어낸 글자는 아래 목록에서 바로 고칠 수 있습니다.</p>
+
+    <div style="margin-top:16px">
+      <label class="field" style="margin-bottom:8px">
+        <span class="field-label">또는 사용내역 <em>텍스트 붙여넣기</em></span>
+        <textarea id="pasteText" placeholder="예)
+12/03 스타벅스 강남2호점 5,600
+12/04 배달의민족 23,500
+12/07 이마트 성수 89,400
+2026-12-08 SKT 통신요금 46,200" aria-label="카드 사용내역 텍스트"></textarea>
+      </label>
+      <button class="btn solid" type="button" id="btn-parse">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg>
+        붙여넣은 내역에서 추출
+      </button>
+      <p class="hint">카드사 앱 → 이용내역 → 전체 선택 후 복사해 붙여넣으면 됩니다. 날짜가 없어도 ‘가맹점 금액’만 있으면 인식합니다.</p>
+    </div>
+
+    <div style="margin-top:16px">
+      <span class="field-label">직접 한 건 추가</span>
+      <div class="addbox">
+        <input id="m-merchant" class="wide" type="text" placeholder="가맹점 (예: 스타벅스)" aria-label="가맹점">
+        <input id="m-amount" class="amt" type="text" inputmode="numeric" placeholder="금액" aria-label="금액">
+        <input id="m-date" type="text" placeholder="12/03" aria-label="날짜">
+        <select id="m-cat" aria-label="카테고리"></select>
+        <button class="btn sm" type="button" id="btn-add">추가</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 결과판 ========== -->
+  <section class="display" aria-live="polite">
+    <div class="tape" aria-hidden="true"></div>
+    <div class="d-head">연간 절약 예상액 <span class="tag" id="kpiMonth">샘플을 불러와 보세요</span></div>
+    <div class="d-num"><span id="kpiYear">0</span><small>원 / 년</small></div>
+    <p class="d-sub" id="kpiSub">아래 시뮬레이터에서 항목을 고르면 이 숫자가 바로 바뀝니다.</p>
+    <dl class="kpis">
+      <div class="kpi"><dt>이번 달 총 지출</dt><dd id="kpiTotal">0원</dd></div>
+      <div class="kpi"><dt>고정·구독 비중</dt><dd id="kpiFixed">0%</dd></div>
+      <div class="kpi"><dt>절약 가능 월 금액</dt><dd class="pos" id="kpiSaveMonth">0원</dd></div>
+      <div class="kpi"><dt>줄인 뒤 월 지출</dt><dd id="kpiAfter">0원</dd></div>
+    </dl>
+    <div class="bar" aria-hidden="true"><i class="b1" id="barFixed" style="width:0"></i><i class="b2" id="barVar" style="width:100%"></i></div>
+    <div class="bar-legend" aria-hidden="true">
+      <span><b style="background:#3FBF95"></b>고정·구독</span>
+      <span><b style="background:#4E7FB8"></b>변동 지출</span>
+    </div>
+  </section>
+
+  <!-- ========== ② 카테고리 ========== -->
+  <section class="card">
+    <h2><b>02</b> 카테고리별 지출</h2>
+    <div class="cats" id="catChart"></div>
+    <p class="empty" id="catEmpty">아직 내역이 없습니다. 위에서 샘플을 불러오면 카테고리 막대가 채워집니다.</p>
+  </section>
+
+  <!-- ========== ③ 진단 ========== -->
+  <section class="card">
+    <h2><b>03</b> 새는 돈 진단</h2>
+    <div class="diag" id="diagList"></div>
+    <p class="empty" id="diagEmpty">내역을 넣으면 구독 중복, 카페·배달 빈도, 통신비 과다를 짚어 드립니다.</p>
+  </section>
+
+  <!-- ========== ④ 시뮬레이터 ========== -->
+  <section class="card">
+    <h2><b>04</b> 절약 시뮬레이터</h2>
+    <p class="hint" style="margin:-4px 0 11px">항목을 체크하고 줄일 비율을 조절하면 연간 절약액이 다시 계산됩니다. 처음엔 권장안이 켜져 있습니다.</p>
+    <div class="sims" id="simList"></div>
+    <p class="empty" id="simEmpty">내역을 넣으면 줄일 수 있는 항목이 자동으로 잡힙니다.</p>
+    <div class="sim-sum" id="simSum" hidden>
+      <span>체크한 항목 합계</span>
+      <b id="simTotal">월 0원 · 연 0원</b>
+    </div>
+  </section>
+
+  <!-- ========== 내역 목록(편집) ========== -->
+  <details class="listwrap" id="listWrap" open>
+    <summary>
+      정리된 내역
+      <span class="cnt" id="listCount">0건</span>
+      <span class="tot" id="listTotal">0원</span>
+    </summary>
+    <div class="listbody">
+      <div class="rows" id="rows"></div>
+      <p class="empty" id="rowsEmpty">내역이 없습니다. 이미지를 올리거나 텍스트를 붙여넣어 주세요.</p>
+      <div class="listfoot">
+        <button class="btn sm" type="button" id="btn-clear">전체 지우기</button>
+        <span class="info" id="storeInfo">이 목록은 이 브라우저에만 저장됩니다.</span>
+      </div>
+    </div>
+  </details>
+
+  <!-- ========== ⑤ 리포트 ========== -->
+  <section class="card">
+    <h2><b>05</b> 리포트 내보내기</h2>
+    <div class="btn-row">
+      <button class="btn solid" type="button" id="btn-copy">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-1-1V4a2 2 0 0 1 1-1h10a2 2 0 0 1 1 1v1"/></svg>
+        요약 리포트 복사
+      </button>
+      <button class="btn" type="button" id="btn-csv">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>
+        CSV 내보내기 (엑셀)
+      </button>
+    </div>
+    <p class="hint">CSV는 엑셀에서 바로 열립니다. 내역·합계·절약 시나리오가 함께 들어갑니다.</p>
+  </section>
+
+  <h3 class="sec-h"><span class="n">TIP</span>절약, 이렇게 하면 실제로 됩니다</h3>
+  <section class="card">
+    <details class="faq" open>
+      <summary><span class="idx">01</span><span>구독은 왜 ‘중복’부터 정리하나요?</span></summary>
+      <div class="body">
+        <p>구독은 <strong>한 번 결제하면 매달 자동으로</strong> 나가고, 안 봐도 카드값에 계속 찍힙니다. 넷플릭스·유튜브 프리미엄·웨이브·티빙을 함께 쓰는데 실제로 보는 게 2개라면, 나머지는 연간으로 보면 <strong>한 달치 월급의 몇 %가 그냥 사라지는</strong> 셈입니다.</p>
+        <p>한 달만 구독을 1~2개 줄여도 다음 달 자동결제가 그대로 유지되니, 효과가 12개월 내내 이어집니다. 효과가 큰 순서는 ① 구독 정리 ② 통신비 알뜰폰 ③ 배달·카페 횟수 줄이기입니다.</p>
+      </div>
+    </details>
+    <details class="faq">
+      <summary><span class="idx">02</span><span>카페·배달은 몇 % 줄이는 게 현실적인가요?</span></summary>
+      <div class="body">
+        <p>습관은 한 번에 0%로 만들면 며칠 못 갑니다. 카드값 기준으로 <strong>20~30%</strong>가 3개월 유지되는 현실적인 선입니다. 예를 들어 카페·간식이 월 18만원이면 30%만 줄여도 연 64만원입니다.</p>
+        <p>숫자를 줄일 때는 ‘주 2회만’처럼 <strong>횟수 규칙</strong>으로 바꾸는 게 오래갑니다. 이 계산기의 슬라이더로 20·30·40%를 오가며 연간 금액을 비교해 보세요.</p>
+      </div>
+    </details>
+    <details class="faq">
+      <summary><span class="idx">03</span><span>통신비는 얼마가 적당한가요?</span></summary>
+      <div class="body">
+        <p>데이터를 많이 쓰지 않는다면 알뜰폰 3~5Mbps 요금제가 월 1만~2만원대입니다. SKT·KT·LGU+에서 월 5만원 안팎을 내고 있다면 <strong>같은 번호로 월 3만원 이상</strong> 아낄 수 있습니다.</p>
+        <p>다만 위약금·남은 할부·프로모션 종료일을 확인해야 손해가 없습니다. 갈아타기 손익은 <a href="https://jm198875-veggie.github.io/mvno/" target="_blank" rel="noopener noreferrer">알뜰폰 갈아타기 계산기</a>에서 12·24개월 총비용으로 비교해 보세요.</p>
+      </div>
+    </details>
+    <details class="faq">
+      <summary><span class="idx">04</span><span>이미지를 올렸는데 글자를 잘 못 읽어요.</span></summary>
+      <div class="body">
+        <p>OCR은 캡처 상태에 민감합니다. <strong>글자가 작거나, 화면이 흐리거나, 다크모드 캡처</strong>면 인식률이 떨어집니다. 카드사 앱에서 화면을 <strong>확대한 상태로 캡처</strong>하거나, 한 번에 한 화면씩 올리면 잘 읽힙니다.</p>
+        <p>가장 확실한 방법은 <strong>텍스트 복사</strong>입니다. 이용내역에서 전체 선택 → 복사 → 위 칸에 붙여넣으면 인식 오차 없이 정리됩니다. 읽어낸 금액은 목록에서 직접 고칠 수 있습니다.</p>
+      </div>
+    </details>
+    <details class="basis" style="margin-top:14px">
+      <summary>분류·절약 계산 기준</summary>
+      <div class="body">
+        <div>· 가맹점 이름의 키워드를 <b>가장 길게 일치</b>하는 카테고리로 분류합니다(예: ‘쿠팡이츠’는 배달, ‘쿠팡’은 쇼핑).</div>
+        <div>· 고정·구독 비중 = (구독·OTT + 통신비 + 고정·공과금) ÷ 총 지출.</div>
+        <div>· 절약 가능 월 금액 = 항목별 (그 카테고리 지출 × 조절 비율)의 합, 연간 = ×12.</div>
+        <div>· 통신비 전환 기본값은 알뜰폰 월 15,000원 요금제 가정입니다(실제 요금제에 따라 다름).</div>
+        <div>· 구독 권장 비율은 구독 건수 3건 이상이면 40%, 그 미만이면 30%입니다.</div>
+        <div>· 세금·수수료·현금 지출은 반영하지 않습니다. 카드 승인 내역만 집계합니다.</div>
+      </div>
+    </details>
+  </section>
+
+  <h3 class="sec-h"><span class="n">NEXT</span>함께 쓰면 좋은 계산기</h3>
+  <a class="xlink" href="https://jm198875-veggie.github.io/">
+    <span class="ico" aria-hidden="true">🧮</span>
+    <span class="tx"><b>1호 · 현장·금융 실속 계산기</b><small>실수령액·대출 갈아타기·퇴직금 세후</small></span>
+    <span class="go" aria-hidden="true">↗</span>
+  </a>
+  <a class="xlink" href="https://jm198875-veggie.github.io/mvno/">
+    <span class="ico" aria-hidden="true">📱</span>
+    <span class="tx"><b>2호 · 알뜰폰 갈아타기 계산기</b><small>통신비 절감액을 2년 총비용으로 비교</small></span>
+    <span class="go" aria-hidden="true">↗</span>
+  </a>
+  <a class="xlink" href="https://jm198875-veggie.github.io/materials/">
+    <span class="ico" aria-hidden="true">🏗️</span>
+    <span class="tx"><b>3호 · 현장 자재·물량 관리기</b><small>세대별 물량 산출·발주 신호등·검수</small></span>
+    <span class="go" aria-hidden="true">↗</span>
+  </a>
+
+  <footer class="foot">
+    <div class="links">
+      <button class="link" type="button" data-modal="modal-privacy">개인정보처리방침</button>
+      <button class="link" type="button" data-modal="modal-terms">이용안내·면책</button>
+      <button class="link" type="button" data-modal="modal-about">분석 기준 안내</button>
+      <a class="link" href="https://jm198875-veggie.github.io/">1호 실속 계산기 ↗</a>
+      <a class="link" href="https://jm198875-veggie.github.io/mvno/">2호 알뜰폰 계산기 ↗</a>
+      <a class="link" href="https://jm198875-veggie.github.io/materials/">3호 자재 관리기 ↗</a>
+    </div>
+    <p>업로드한 이미지는 외부로 전송되지 않고 브라우저 안에서만 분석되며, 정리한 내역은 이 기기의 저장소에만 남습니다.</p>
+    <p>© 2026 카드 지출 스캔 · 연간 절약 계산기. 참고용 도구이며 금융·세무 자문이 아닙니다.</p>
+  </footer>
+</div>
+
+<!-- ===== 개인정보처리방침 ===== -->
+<div class="modal" id="modal-privacy" role="dialog" aria-modal="true" aria-labelledby="privacy-title">
+  <div class="sheet">
+    <div class="s-head">
+      <h3 id="privacy-title">개인정보처리방침</h3>
+      <button class="close" type="button" data-close aria-label="닫기">✕</button>
+    </div>
+    <div class="prose">
+      <p>시행일: 2026년 12월 16일</p>
+      <h4>1. 카드 내역 이미지</h4>
+      <p>이용자가 올린 이미지는 <strong>서버로 전송되지 않습니다.</strong> 이미지는 브라우저 메모리에서만 열려 글자 인식(OCR)에 쓰이고, 외부 저장소에 보관되지 않습니다. 페이지를 닫으면 사라집니다.</p>
+      <h4>2. 글자 인식(OCR) 처리</h4>
+      <p>글자 인식은 오픈소스 엔진 <strong>tesseract.js</strong>로 이 기기에서 직접 실행됩니다. 이때 인식 엔진과 한국어·영어 언어 데이터 파일만 공개 CDN에서 내려받으며, <strong>이미지나 인식 결과는 어디로도 보내지 않습니다.</strong></p>
+      <h4>3. 정리한 내역의 저장</h4>
+      <ul>
+        <li>정리한 가맹점·금액·카테고리는 이용자 브라우저의 저장소(localStorage)에만 남습니다.</li>
+        <li>같은 기기에서 다시 열면 이어서 쓸 수 있고, [전체 지우기]를 누르면 즉시 삭제됩니다.</li>
+        <li>서버·데이터베이스에는 아무것도 저장되지 않아 운영자가 열람할 수 없습니다.</li>
+      </ul>
+      <h4>4. 쿠키 및 광고</h4>
+      <p>이 사이트는 광고(Google AdSense·카카오 애드핏 등)를 게재할 수 있으며, 제3자 광고 사업자가 쿠키를 사용할 수 있습니다. 맞춤 광고는 <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener">Google 광고 설정</a>에서 끌 수 있고, 쿠키를 차단해도 계산 기능은 그대로 동작합니다.</p>
+      <h4>5. 제3자 제공</h4>
+      <p>이용자의 개인정보를 판매·제공하지 않습니다. 광고 사업자가 자체 쿠키로 수집하는 정보는 해당 사업자 정책을 따릅니다.</p>
+      <h4>6. 문의</h4>
+      <p>개인정보 처리 문의: <strong>jm198875@gmail.com</strong></p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 이용안내·면책 ===== -->
+<div class="modal" id="modal-terms" role="dialog" aria-modal="true" aria-labelledby="terms-title">
+  <div class="sheet">
+    <div class="s-head">
+      <h3 id="terms-title">이용안내·면책</h3>
+      <button class="close" type="button" data-close aria-label="닫기">✕</button>
+    </div>
+    <div class="prose">
+      <h4>참고용 도구입니다</h4>
+      <p>글자 인식과 카테고리 분류는 자동 추정이라 <strong>가맹점명·금액이 실제와 다를 수 있습니다.</strong> 중요한 결정 전에는 카드사 앱의 실제 내역과 대조해 주세요.</p>
+      <h4>반영하지 않는 것</h4>
+      <ul>
+        <li>현금·계좌이체·상품권 결제, 세금·수수료</li>
+        <li>할부·부분취소·환불의 월별 안분</li>
+        <li>카드 포인트·캐시백으로 돌려받은 금액</li>
+        <li>보험료 인상, 금리 변동 같은 미래 조건</li>
+      </ul>
+      <h4>절약 금액의 성격</h4>
+      <p>시뮬레이터의 절약액은 <strong>‘그만큼 덜 쓰면 이만큼 남는다’는 계산값</strong>입니다. 실제로 남는 돈은 줄인 금액을 다른 곳에 쓰지 않았을 때입니다.</p>
+      <h4>책임의 한계</h4>
+      <p>이 도구를 이용해 내린 결정과 그 결과에 대한 책임은 이용자에게 있습니다. 금융·세무 판단은 카드사, 금융기관, 전문가에게 확인하세요.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 분석 기준 ===== -->
+<div class="modal" id="modal-about" role="dialog" aria-modal="true" aria-labelledby="about-title">
+  <div class="sheet">
+    <div class="s-head">
+      <h3 id="about-title">분석 기준 안내</h3>
+      <button class="close" type="button" data-close aria-label="닫기">✕</button>
+    </div>
+    <div class="prose">
+      <h4>글자 인식(OCR)</h4>
+      <p>tesseract.js 5.x (한국어+영어)를 브라우저에서 실행합니다. 이미지를 흑백 대비가 좋은 상태로 올릴수록 정확도가 올라갑니다. 인식 실패 시 텍스트 붙여넣기·직접 입력을 그대로 쓸 수 있습니다.</p>
+      <h4>내역 파싱 순서</h4>
+      <ul>
+        <li>줄마다 금액(콤마·‘원’ 포함)을 먼저 찾습니다.</li>
+        <li>날짜(12/03, 12.03, 2026-12-03, 12월 3일)를 분리합니다.</li>
+        <li>시간·승인번호·카드사 이름·‘일시불/할부’ 같은 꼬리표를 지웁니다.</li>
+        <li>남은 문장을 가맹점으로 보고, 키워드 사전으로 카테고리를 정합니다.</li>
+        <li>취소·환불 줄은 집계에서 제외합니다.</li>
+      </ul>
+      <h4>카테고리</h4>
+      <p>배달·외식 / 카페·간식 / 구독·OTT / 통신비 / 쇼핑·생활 / 편의점·마트 / 교통·차량 / 의료·건강 / 고정·공과금 / 교육·자녀 / 문화·여가 / 기타 — 12개로 나누고, 표에서 직접 바꿀 수 있습니다.</p>
+      <h4>절약 계산</h4>
+      <ul>
+        <li>월 절약액 = 항목별 (그 카테고리 지출 × 비율) 반올림 합계</li>
+        <li>연간 절약액 = 월 절약액 × 12 (1년 내내 유지 가정)</li>
+        <li>줄인 뒤 월 지출 = 총 지출 − 월 절약액</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 복사 대체 시트 ===== -->
+<div class="modal" id="modal-copy" role="dialog" aria-modal="true" aria-labelledby="copy-title">
+  <div class="sheet">
+    <div class="s-head">
+      <h3 id="copy-title">요약 복사</h3>
+      <button class="close" type="button" data-close aria-label="닫기">✕</button>
+    </div>
+    <p class="hint" style="margin-bottom:10px">아래 내용을 길게 눌러 전체 선택한 뒤 복사하세요. 카톡·메모에 그대로 붙여넣을 수 있습니다.</p>
+    <textarea id="copy-text" readonly></textarea>
+    <button class="btn" type="button" id="copy-select-all" style="margin-top:10px">전체 선택</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"카드 지출 스캔 · 연간 절약 계산기","url":"https://jm198875-veggie.github.io/spend/","applicationCategory":"FinanceApplication","operatingSystem":"Web","inLanguage":"ko-KR","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"카드 사용내역 캡처를 브라우저에서 OCR로 읽어 날짜·가맹점·금액을 정리하고, 카테고리별 지출과 새는 돈을 진단해 연간 절약 예상액을 계산하는 무료 웹 계산기."}
+</script>
+
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================
+     0. 상수
+     ========================================================= */
+  var CATS = {
+    delivery: { label:"배달·외식",     color:"#D97757", fixed:false },
+    cafe:     { label:"카페·간식",     color:"#C79A3E", fixed:false },
+    subscribe:{ label:"구독·OTT",      color:"#7B5EA7", fixed:true  },
+    telecom:  { label:"통신비",        color:"#4E7FB8", fixed:true  },
+    shopping: { label:"쇼핑·생활",     color:"#B4628B", fixed:false },
+    mart:     { label:"편의점·마트",   color:"#3F9E8C", fixed:false },
+    transport:{ label:"교통·차량",     color:"#5A8F3C", fixed:false },
+    health:   { label:"의료·건강",     color:"#3E8EAA", fixed:false },
+    fixedcost:{ label:"고정·공과금",   color:"#8A929E", fixed:true  },
+    edu:      { label:"교육·자녀",     color:"#6B7FD7", fixed:false },
+    culture:  { label:"문화·여가",     color:"#A9703F", fixed:false },
+    etc:      { label:"기타",          color:"#A6A29A", fixed:false }
+  };
+  var CAT_ORDER = ["delivery","cafe","subscribe","telecom","shopping","mart","transport","health","fixedcost","edu","culture","etc"];
+
+  // 가맹점 키워드 사전 (공백 제거·소문자로 비교, 가장 긴 키워드 우선)
+  var KW = [
+    // 배달·외식
+    ["delivery","배달의민족"],["delivery","배민"],["delivery","쿠팡이츠"],["delivery","요기요"],["delivery","땡겨요"],
+    ["delivery","맥도날드"],["delivery","롯데리아"],["delivery","버거킹"],["delivery","kfc"],["delivery","서브웨이"],
+    ["delivery","맘스터치"],["delivery","파파이스"],["delivery","피자헛"],["delivery","도미노피자"],["delivery","미스터피자"],
+    ["delivery","반올림피자"],["delivery","교촌"],["delivery","bhc"],["delivery","bbq"],["delivery","굽네"],
+    ["delivery","네네치킨"],["delivery","처갓집"],["delivery","페리카나"],["delivery","한솥"],["delivery","본죽"],
+    ["delivery","김가네"],["delivery","백종원"],["delivery","홍콩반점"],["delivery","역전우동"],["delivery","명륜진사갈비"],
+    ["delivery","노브랜드버거"],["delivery","매드포갈릭"],["delivery","아웃백"],["delivery","vips"],["delivery","애슐리"],
+    ["delivery","이삭토스트"],["delivery","신전떡볶이"],["delivery","국밥"],["delivery","칼국수"],["delivery","삼겹살"],
+    ["delivery","곱창"],["delivery","치킨"],["delivery","피자"],["delivery","초밥"],["delivery","스시"],
+    ["delivery","횟집"],["delivery","쌀국수"],["delivery","마라탕"],["delivery","양꼬치"],["delivery","떡볶이"],
+    ["delivery","김밥"],["delivery","분식"],["delivery","식당"],["delivery","뷔페"],["delivery","샐러드"],
+    ["delivery","포케"],["delivery","푸드코트"],["delivery","한식"],["delivery","중식"],["delivery","일식"],
+    // 카페·간식
+    ["cafe","스타벅스"],["cafe","메가커피"],["cafe","메가엠지씨"],["cafe","컴포즈커피"],["cafe","컴포즈"],
+    ["cafe","이디야"],["cafe","투썸플레이스"],["cafe","투썸"],["cafe","파리바게뜨"],["cafe","뚜레쥬르"],
+    ["cafe","던킨"],["cafe","배스킨라빈스"],["cafe","베스킨"],["cafe","크리스피크림"],["cafe","노티드"],
+    ["cafe","빽다방"],["cafe","폴바셋"],["cafe","할리스"],["cafe","엔제리너스"],["cafe","카페베네"],
+    ["cafe","설빙"],["cafe","공차"],["cafe","요거프레소"],["cafe","요거트"],["cafe","쥬씨"],["cafe","더벤티"],
+    ["cafe","커피"],["cafe","카페"],["cafe","디저트"],["cafe","베이커리"],["cafe","빵집"],["cafe","아이스크림"],
+    ["cafe","주스"],["cafe","스무디"],
+    // 구독·OTT
+    ["subscribe","넷플릭스"],["subscribe","유튜브프리미엄"],["subscribe","유튜브뮤직"],["subscribe","유튜브"],
+    ["subscribe","웨이브"],["subscribe","티빙"],["subscribe","왓챠"],["subscribe","디즈니"],["subscribe","쿠팡와우"],
+    ["subscribe","멜론"],["subscribe","지니뮤직"],["subscribe","지니"],["subscribe","플로"],["subscribe","벅스"],
+    ["subscribe","스포티파이"],["subscribe","애플뮤직"],["subscribe","애플원"],["subscribe","구글원"],
+    ["subscribe","네이버플러스"],["subscribe","네이버멤버십"],["subscribe","어도비"],["subscribe","마이크로소프트365"],
+    ["subscribe","ms365"],["subscribe","챗지피티"],["subscribe","챗gpt"],["subscribe","오픈ai"],["subscribe","노션"],
+    ["subscribe","퍼플렉시티"],["subscribe","클로바"],["subscribe","밀리의서재"],["subscribe","윌라"],["subscribe","리디"],
+    ["subscribe","교보문고샘"],["subscribe","헬스장"],["subscribe","정기결제"],
+    // 통신비
+    ["telecom","sk텔레콤"],["telecom","skt"],["telecom","kt텔레콤"],["telecom","lgu+"],["telecom","lg유플러스"],
+    ["telecom","유플러스"],["telecom","sk브로드밴드"],["telecom","브로드밴드"],["telecom","스카이라이프"],["telecom","iptv"],
+    ["telecom","알뜰폰"],["telecom","헬로모바일"],["telecom","티플러스"],["telecom","모빙"],["telecom","다날"],
+    ["telecom","스마텔"],["telecom","프리텔레콤"],["telecom","아이즈모바일"],["telecom","이야기모바일"],["telecom","웰모바일"],
+    ["telecom","조이텔"],["telecom","에넥스텔레콤"],["telecom","통신요금"],["telecom","통신비"],["telecom","휴대폰요금"],
+    ["telecom","인터넷요금"],["telecom","kt"],["telecom","u+"],
+    // 쇼핑·생활
+    ["shopping","네이버쇼핑"],["shopping","스마트스토어"],["shopping","네이버페이"],["shopping","올리브영"],["shopping","다이소"],
+    ["shopping","무신사"],["shopping","지그재그"],["shopping","에이블리"],["shopping","브랜디"],["shopping","11번가"],
+    ["shopping","11st"],["shopping","g마켓"],["shopping","지마켓"],["shopping","옥션"],["shopping","위메프"],
+    ["shopping","티몬"],["shopping","롯데온"],["shopping","쓱닷컴"],["shopping","ssg"],["shopping","이케아"],
+    ["shopping","유니클로"],["shopping","자라"],["shopping","h&m"],["shopping","나이키"],["shopping","아디다스"],
+    ["shopping","뉴발란스"],["shopping","크록스"],["shopping","탑텐"],["shopping","스파오"],["shopping","쿠팡"],
+    ["shopping","오늘의집"],["shopping","한샘"],["shopping","일룸"],["shopping","에이스침대"],["shopping","교보문고"],
+    ["shopping","영풍문고"],["shopping","예스24"],["shopping","알라딘"],["shopping","오피스디포"],["shopping","문구"],
+    ["shopping","생활용품"],["shopping","화장품"],
+    // 편의점·마트
+    ["mart","gs25"],["mart","gs편의점"],["mart","cu편의점"],["mart","씨유"],["mart","세븐일레븐"],["mart","7eleven"],
+    ["mart","이마트24"],["mart","미니스톱"],["mart","이마트"],["mart","홈플러스"],["mart","롯데마트"],["mart","코스트코"],
+    ["mart","노브랜드"],["mart","하나로마트"],["mart","농협"],["mart","축협"],["mart","수협"],["mart","마켓컬리"],
+    ["mart","컬리"],["mart","오아시스"],["mart","정육"],["mart","청과"],["mart","과일"],["mart","채소"],
+    ["mart","편의점"],["mart","마트"],["mart","슈퍼"],["mart","식자재"],["mart","트레이더스"],
+    // 교통·차량
+    ["transport","sk에너지"],["transport","gs칼텍스"],["transport","칼텍스"],["transport","현대오일뱅크"],["transport","오일뱅크"],
+    ["transport","s-oil"],["transport","에쓰오일"],["transport","주유소"],["transport","주유"],["transport","카카오t"],
+    ["transport","카카오모빌리티"],["transport","티머니"],["transport","캐시비"],["transport","코레일"],["transport","ktx"],
+    ["transport","srt"],["transport","무궁화"],["transport","하이패스"],["transport","한국도로공사"],["transport","주차"],
+    ["transport","파킹"],["transport","렌터카"],["transport","쏘카"],["transport","그린카"],["transport","택시"],
+    ["transport","우버"],["transport","타다"],["transport","따릉이"],["transport","킥보드"],["transport","씽씽"],
+    ["transport","지쿠터"],["transport","지하철"],["transport","버스"],["transport","카센터"],["transport","엔진오일"],
+    ["transport","타이어"],["transport","세차"],["transport","정비"],
+    // 의료·건강
+    ["health","병원"],["health","의원"],["health","약국"],["health","치과"],["health","한의원"],["health","한의"],
+    ["health","클리닉"],["health","건강검진"],["health","검진센터"],["health","필라테스"],["health","요가"],
+    ["health","헬스"],["health","크로스핏"],["health","수영장"],["health","골프"],["health","안경"],["health","렌즈"],
+    ["health","정형외과"],["health","내과"],["health","소아과"],["health","이비인후과"],["health","피부과"],
+    ["health","산부인과"],["health","재활"],["health","의료"],
+    // 고정·공과금
+    ["fixedcost","삼성생명"],["fixedcost","한화생명"],["fixedcost","교보생명"],["fixedcost","동양생명"],["fixedcost","메리츠"],
+    ["fixedcost","db손해보험"],["fixedcost","현대해상"],["fixedcost","kb손해보험"],["fixedcost","삼성화재"],["fixedcost","보험"],
+    ["fixedcost","아파트관리"],["fixedcost","관리비"],["fixedcost","도시가스"],["fixedcost","가스요금"],["fixedcost","한국전력"],
+    ["fixedcost","전기요금"],["fixedcost","수도요금"],["fixedcost","상수도"],["fixedcost","지방세"],["fixedcost","재산세"],
+    ["fixedcost","자동차세"],["fixedcost","주민세"],["fixedcost","건강보험"],["fixedcost","국민연금"],["fixedcost","방송수신료"],
+    ["fixedcost","렌탈"],["fixedcost","정수기"],["fixedcost","코웨이"],["fixedcost","sk매직"],["fixedcost","월세"],
+    ["fixedcost","임대료"],["fixedcost","대출이자"],
+    // 교육·자녀
+    ["edu","어학원"],["edu","인강"],["edu","인터넷강의"],["edu","교재"],["edu","참고서"],["edu","유치원"],
+    ["edu","어린이집"],["edu","학습지"],["edu","방문학습"],["edu","튼튼영어"],["edu","눈높이"],["edu","구몬"],
+    ["edu","한솔"],["edu","와이즈만"],["edu","태권도"],["edu","피아노"],["edu","미술학원"],["edu","밀크t"],
+    ["edu","천재교육"],["edu","비상교육"],["edu","ebs"],["edu","학원"],
+    // 문화·여가
+    ["culture","cgv"],["culture","롯데시네마"],["culture","메가박스"],["culture","영화관"],["culture","공연"],
+    ["culture","예매"],["culture","interpark"],["culture","인터파크"],["culture","멜론티켓"],["culture","볼링"],
+    ["culture","pc방"],["culture","노래방"],["culture","숙박"],["culture","호텔"],["culture","캠핑"],
+    ["culture","낚시"],["culture","도서"],["culture","서점"]
+  ].map(function(p){ return { c:p[0], k:p[1].replace(/\s+/g,"").toLowerCase() }; });
+
+  // OCR 오인식 보정 (흔한 글자 혼동)
+  var OCR_FIX = [
+    [/(^|\s)6525(\s|$)/g, "$1GS25$2"],
+    [/(^|\s)6525역삼/g, "$1GS25 역삼"],
+    [/카카오7/g, "카카오T"],
+    [/카카오\s*[t7Ｔ]/g, "카카오T"],
+    [/(^|\s)1마트/g, "$1이마트"],
+    [/5K에너지/g, "SK에너지"],
+    [/5KT/g, "SKT"],
+    [/넷플릭스|넷플 릭스/g, "넷플릭스"]
+  ];
+
+  var LS_ROWS = "spend.rows.v1";
+  var LS_SIM  = "spend.sim.v1";
+  var OCR_LIB = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+
+  /* =========================================================
+     1. 표시 헬퍼
+     ========================================================= */
+  function fmt(n){
+    if (!isFinite(n)) n = 0;
+    return Math.round(n).toLocaleString("ko-KR");
+  }
+  function won(n){ return fmt(n) + "원"; }
+  function pct(x, d){
+    if (!isFinite(x)) x = 0;
+    return (x * 100).toFixed(d === undefined ? 1 : d) + "%";
+  }
+  function esc(s){
+    return String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, function(c){
+      return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
+    });
+  }
+  function num(s){
+    var v = String(s === undefined || s === null ? "" : s).replace(/[^0-9]/g, "");
+    var n = parseInt(v, 10);
+    return isNaN(n) ? 0 : n;
+  }
+  function wonShort(n){
+    n = Math.round(n);
+    if (n >= 100000000) return (n / 100000000).toFixed(1).replace(/\.0$/, "") + "억";
+    if (n >= 10000) return (n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, "") + "만";
+    return fmt(n);
+  }
+
+  /* =========================================================
+     2. 분류 · 파싱 (순수 함수)
+     ========================================================= */
+  function normalizeMerchant(s){
+    var t = String(s || "");
+    OCR_FIX.forEach(function(r){ t = t.replace(r[0], r[1]); });
+    return t.replace(/\s+/g, " ").trim();
+  }
+
+  function classify(merchant){
+    var m = normalizeMerchant(merchant).toLowerCase().replace(/\s+/g, "");
+    if (!m) return "etc";
+    var best = null, bestLen = 0;
+    for (var i = 0; i < KW.length; i++){
+      var k = KW[i].k;
+      if (k && m.indexOf(k) !== -1 && k.length > bestLen){
+        best = KW[i].c; bestLen = k.length;
+      }
+    }
+    return best || "etc";
+  }
+
+  function findAmount(line){
+    // 1) '원'이 붙은 숫자 우선
+    var m = line.match(/(-?[0-9][0-9,\.\s]*)\s*원/);
+    if (m){
+      var v = num(m[1]);
+      if (v >= 100) return { amount: v, token: m[0] };
+    }
+    // 2) 콤마 포함 숫자 / 4자리 이상 숫자 중 마지막
+    var tokens = line.match(/-?\d{1,3}(?:,\d{3})+|-?\d{4,}/g);
+    if (tokens && tokens.length){
+      var t = tokens[tokens.length - 1];
+      var v2 = Math.abs(num(t));
+      if (v2 >= 100) return { amount: v2, token: t };
+    }
+    return null;
+  }
+
+  function findDate(line){
+    var m = line.match(/(\d{4})[.\-\/년]\s*(\d{1,2})[.\-\/월]\s*(\d{1,2})일?/);
+    if (m){
+      return { date: m[1] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[3]).slice(-2), token: m[0] };
+    }
+    m = line.match(/(\d{1,2})월\s*(\d{1,2})일/);
+    if (m) return { date: ("0" + m[1]).slice(-2) + "/" + ("0" + m[2]).slice(-2), token: m[0] };
+    // 12/03 · 12.03 · 12-03 (앞에 숫자가 붙은 2026.12 같은 조각은 제외)
+    var re = /(\d{1,2})[.\-\/]\s*(\d{1,2})(?![0-9])/g, mm;
+    while ((mm = re.exec(line))){
+      if (mm.index > 0 && /[0-9]/.test(line.charAt(mm.index - 1))) continue;
+      var mo = Number(mm[1]), da = Number(mm[2]);
+      if (mo < 1 || mo > 12 || da < 1 || da > 31) continue;
+      return { date: ("0" + mo).slice(-2) + "/" + ("0" + da).slice(-2), token: mm[0] };
+    }
+    return null;
+  }
+
+  // 합계·헤더 줄은 내역이 아니다
+  var SUMMARY_RE = /^(총|합계|소계|누계|잔액|청구|결제예정|결제금액|결제내역|이용금액|사용금액|사용내역|이용내역|승인내역|거래내역|승인금액|할인|적립|포인트|이번달|다음달|전월|월합계|월별|카드사용|회원|조회|기간|명세|구분|번호)/;
+
+  var TAIL_RE = /(일시불|할부\d*개월|할부|승인|취소|환불|정상|매출|전표|결제|원화|해외|국내|부분취소|과세|면세)/g;
+  var CARD_RE = /(신한카드|삼성카드|현대카드|kb국민카드|국민카드|하나카드|우리카드|롯데카드|bc카드|nh카드|농협카드|카카오뱅크|토스뱅크|토스|네이버페이|페이코|카카오페이|삼성페이|애플페이)/gi;
+  var TIME_RE = /\d{1,2}:\d{2}(:\d{2})?/g;
+  var LONGNUM_RE = /\b\d{7,}\b/g;
+
+  function parseStatement(text){
+    var rows = [], ignored = 0, refunds = 0;
+    var lines = String(text || "").split(/\r?\n/);
+    lines.forEach(function(raw){
+      var line = raw.replace(/\u00a0|\u3000/g, " ").replace(/\s+/g, " ").trim();
+      if (!line) return;
+      if (/^(취소|환불)/.test(line) || /(승인취소|매입취소)/.test(line)){ refunds++; return; }
+      var amt = findAmount(line);
+      if (!amt){ ignored++; return; }
+      if (SUMMARY_RE.test(line.replace(/^[^가-힣A-Za-z0-9]+/, ""))){ ignored++; return; }
+      var working = line;
+      var d = findDate(working);
+      var date = "";
+      if (d){ date = d.date; working = working.replace(d.token, " "); }
+      working = working.replace(amt.token, " ");
+      working = working.replace(TIME_RE, " ").replace(LONGNUM_RE, " ").replace(CARD_RE, " ").replace(TAIL_RE, " ");
+      var merchant = working
+        .replace(/[|｜\t·•:;,.\-–—]+$/g, "")
+        .replace(/^[|｜·•:;,\-–—\s]+/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      merchant = normalizeMerchant(merchant);
+      // 가맹점이 숫자만 남으면 버린다
+      if (!merchant || merchant.replace(/[^0-9a-z가-힣]/gi, "").length < 2){ ignored++; return; }
+      if (SUMMARY_RE.test(merchant)){ ignored++; return; }
+      if (amt.amount > 100000000){ ignored++; return; }
+      rows.push({ date: date, merchant: merchant, amount: amt.amount, cat: classify(merchant) });
+    });
+    return { rows: rows, ignored: ignored, refunds: refunds };
+  }
+
+  /* =========================================================
+     3. 상태 (localStorage)
+     ========================================================= */
+  var state = { rows: [], sim: {} };
+  var uidSeq = 1;
+
+  function uid(){ return "r" + (Date.now().toString(36)) + (uidSeq++).toString(36); }
+
+  function loadState(){
+    try {
+      var r = JSON.parse(localStorage.getItem(LS_ROWS) || "[]");
+      if (Array.isArray(r)){
+        state.rows = r.filter(function(x){ return x && typeof x.merchant === "string" && isFinite(x.amount); })
+          .map(function(x){
+            return {
+              id: x.id || uid(),
+              date: String(x.date || ""),
+              merchant: String(x.merchant || "").slice(0, 40),
+              amount: Math.max(0, Math.round(Number(x.amount) || 0)),
+              cat: CATS[x.cat] ? x.cat : classify(x.merchant)
+            };
+          });
+      }
+    } catch (e) { state.rows = []; }
+    try {
+      var s = JSON.parse(localStorage.getItem(LS_SIM) || "{}");
+      if (s && typeof s === "object") state.sim = s;
+    } catch (e) { state.sim = {}; }
+  }
+  function saveRows(){
+    try { localStorage.setItem(LS_ROWS, JSON.stringify(state.rows)); } catch (e) {}
+  }
+  function saveSim(){
+    try { localStorage.setItem(LS_SIM, JSON.stringify(state.sim)); } catch (e) {}
+  }
+
+  /* =========================================================
+     4. 집계
+     ========================================================= */
+  function aggregate(){
+    var total = 0, byCat = {}, cnt = {};
+    CAT_ORDER.forEach(function(c){ byCat[c] = 0; cnt[c] = 0; });
+    var repeat = {};
+    state.rows.forEach(function(r){
+      total += r.amount;
+      byCat[r.cat] = (byCat[r.cat] || 0) + r.amount;
+      cnt[r.cat] = (cnt[r.cat] || 0) + 1;
+      var key = normalizeMerchant(r.merchant).toLowerCase().replace(/\s+/g, "");
+      repeat[key] = (repeat[key] || 0) + 1;
+    });
+    var fixed = (byCat.subscribe || 0) + (byCat.telecom || 0) + (byCat.fixedcost || 0);
+    return { total: total, byCat: byCat, cnt: cnt, fixed: fixed, repeat: repeat,
+             fixedRatio: total > 0 ? fixed / total : 0 };
+  }
+
+  function monthLabel(){
+    var tally = {}, best = null, bestN = 0;
+    state.rows.forEach(function(r){
+      var m = String(r.date || "").match(/(\d{4})[.\-\/](\d{1,2})/);
+      if (m){
+        var key = m[1] + "-" + ("0" + m[2]).slice(-2);
+        tally[key] = (tally[key] || 0) + 1;
+      } else {
+        var m2 = String(r.date || "").match(/^(\d{1,2})[.\-\/](\d{1,2})$/);
+        if (m2){
+          var key2 = ("0" + m2[1]).slice(-2);
+          tally[key2] = (tally[key2] || 0) + 1;
+        }
+      }
+    });
+    Object.keys(tally).forEach(function(k){
+      if (tally[k] > bestN){ bestN = tally[k]; best = k; }
+    });
+    if (!best) return "";
+    if (/^\d{4}-\d{2}$/.test(best)) return best.slice(0, 4) + "년 " + Number(best.slice(5, 7)) + "월";
+    return Number(best) + "월";
+  }
+
+  /* =========================================================
+     5. 절약 시뮬레이터 모델
+     ========================================================= */
+  function buildSims(ag){
+    var items = [];
+    var sub = ag.byCat.subscribe || 0, subN = ag.cnt.subscribe || 0;
+    if (sub > 0){
+      items.push({
+        id: "sub", label: "구독·OTT 정리", base: sub, sum: true,
+        def: subN >= 3 ? 40 : 30,
+        note: "구독 " + subN + "건 · 월 " + won(sub) + " (안 보는 것 1~2개 해지)"
+      });
+    }
+    var tel = ag.byCat.telecom || 0;
+    if (tel > 15000){
+      items.push({
+        id: "tel", label: "통신비 알뜰폰 전환", base: tel - 15000, sum: false, def: 100,
+        note: "월 " + won(tel) + " → 알뜰폰 15,000원 요금제로 바꾸면 최대 " + won(tel - 15000)
+      });
+    }
+    var del = ag.byCat.delivery || 0;
+    if (del > 0){
+      items.push({
+        id: "del", label: "배달·외식 줄이기", base: del, sum: true,
+        def: (ag.cnt.delivery || 0) >= 6 ? 25 : 20,
+        note: "배달·외식 " + (ag.cnt.delivery || 0) + "건 · 월 " + won(del)
+      });
+    }
+    var cafe = ag.byCat.cafe || 0;
+    if (cafe > 0){
+      items.push({
+        id: "cafe", label: "카페·간식 줄이기", base: cafe, sum: true,
+        def: 30,
+        note: "카페·간식 " + (ag.cnt.cafe || 0) + "건 · 월 " + won(cafe)
+      });
+    }
+    var shop = ag.byCat.shopping || 0;
+    if (shop > 30000){
+      items.push({
+        id: "shop", label: "쇼핑·생활 줄이기", base: shop, sum: true,
+        def: shop > 300000 ? 15 : 10,
+        note: "쇼핑·생활 " + (ag.cnt.shopping || 0) + "건 · 월 " + won(shop) + " (장바구니 3일 두기)"
+      });
+    }
+    var etc = ag.byCat.etc || 0;
+    if (etc > 50000){
+      items.push({
+        id: "etc", label: "분류 밖 지출 점검", base: etc, sum: true,
+        def: 10,
+        note: "기타 " + (ag.cnt.etc || 0) + "건 · 월 " + won(etc) + " (가맹점을 직접 분류해 보세요)"
+      });
+    }
+    items.forEach(function(it){
+      var saved = state.sim[it.id];
+      if (saved && typeof saved === "object"){
+        it.on = (typeof saved.on === "boolean") ? saved.on : true;
+        it.ratio = (typeof saved.ratio === "number" && saved.ratio >= 0 && saved.ratio <= 100) ? saved.ratio : it.def;
+      } else {
+        it.on = true;
+        it.ratio = it.def;
+      }
+    });
+    return items;
+  }
+
+  function simTotals(items){
+    var month = 0;
+    items.forEach(function(it){
+      if (!it.on) return;
+      month += Math.round(it.base * it.ratio / 100);
+    });
+    return { month: month, year: month * 12 };
+  }
+
+  /* =========================================================
+     6. 렌더
+     ========================================================= */
+  var $ = function(id){ return document.getElementById(id); };
+  var lastSims = [];
+
+  function renderAll(){
+    var ag = aggregate();
+    var sims = buildSims(ag);
+    lastSims = sims;
+    renderKpi(ag, sims);
+    renderCats(ag);
+    renderDiag(ag);
+    renderSims(ag, sims);
+    renderRows(ag);
+  }
+
+  function renderKpi(ag, sims){
+    var st = simTotals(sims);
+    var after = Math.max(0, ag.total - st.month);
+    $("kpiYear").textContent = fmt(st.year);
+    $("kpiTotal").textContent = won(ag.total);
+    $("kpiFixed").textContent = pct(ag.fixedRatio, 0);
+    $("kpiFixed").className = ag.fixedRatio >= 0.45 ? "warnc" : "";
+    $("kpiSaveMonth").textContent = won(st.month);
+    $("kpiAfter").textContent = won(after);
+    $("kpiMonth").textContent = state.rows.length ? ((monthLabel() || "이번 달") + " 기준") : "샘플을 불러와 보세요";
+    if (st.month > 0){
+      $("kpiSub").textContent = "월 " + fmt(st.month) + "원을 아끼면 1년에 " + fmt(st.year) +
+        "원 · 지출의 " + pct(ag.total > 0 ? st.month / ag.total : 0, 0) + "를 줄이는 셈";
+    } else if (ag.total > 0){
+      $("kpiSub").textContent = "아래 시뮬레이터에서 항목을 체크하면 연간 절약액이 계산됩니다.";
+    } else {
+      $("kpiSub").textContent = "아래 시뮬레이터에서 항목을 고르면 이 숫자가 바로 바뀝니다.";
+    }
+    var fp = ag.total > 0 ? Math.min(100, ag.fixedRatio * 100) : 0;
+    $("barFixed").style.width = fp.toFixed(1) + "%";
+    $("barVar").style.width = (100 - fp).toFixed(1) + "%";
+  }
+
+  function renderCats(ag){
+    var box = $("catChart");
+    var list = CAT_ORDER.filter(function(c){ return (ag.byCat[c] || 0) > 0; })
+      .map(function(c){ return { c: c, v: ag.byCat[c], n: ag.cnt[c] }; })
+      .sort(function(a, b){ return b.v - a.v; });
+    if (!list.length){
+      box.innerHTML = "";
+      $("catEmpty").hidden = false;
+      return;
+    }
+    $("catEmpty").hidden = true;
+    var max = list[0].v || 1;
+    box.innerHTML = list.map(function(it){
+      var meta = CATS[it.c];
+      var share = ag.total > 0 ? it.v / ag.total : 0;
+      return '<div class="cat-row">' +
+        '<div class="nm"><i style="background:' + meta.color + '"></i><span>' + esc(meta.label) + '</span></div>' +
+        '<div class="vl">' + fmt(it.v) + '<small>' + pct(share, 1) + ' · ' + it.n + '건</small></div>' +
+        '<div class="tr"><i style="width:' + Math.max(2, (it.v / max * 100)).toFixed(1) + '%;background:' + meta.color + '"></i></div>' +
+      '</div>';
+    }).join("");
+  }
+
+  function renderDiag(ag){
+    var box = $("diagList");
+    var d = [];
+    if (state.rows.length === 0){
+      box.innerHTML = "";
+      $("diagEmpty").hidden = false;
+      return;
+    }
+    $("diagEmpty").hidden = true;
+
+    var sub = ag.byCat.subscribe || 0, subN = ag.cnt.subscribe || 0;
+    if (subN >= 3){
+      d.push({ k: "hot", t: "구독이 " + subN + "건 겹칩니다 · 월 " + won(sub),
+        b: "1년이면 " + won(sub * 12) + "입니다. 실제로 보는 게 2개라면 나머지 1개만 해지해도 연 " +
+           won(Math.round(sub / subN) * 12) + "이 남습니다." });
+    } else if (sub > 30000){
+      d.push({ k: "hot", t: "구독료가 월 " + won(sub) + "입니다",
+        b: "고정으로 매달 나가는 돈입니다. 연 " + won(sub * 12) + " · 안 쓰는 구독이 없는지 확인해 보세요." });
+    } else if (sub > 0){
+      d.push({ k: "good", t: "구독은 월 " + won(sub) + "로 관리되고 있습니다",
+        b: "지출의 " + pct(ag.total ? sub / ag.total : 0, 1) + " 수준입니다. 이 정도면 과하지 않습니다." });
+    }
+
+    var tel = ag.byCat.telecom || 0;
+    if (tel > 35000){
+      d.push({ k: "hot", t: "통신비 월 " + won(tel) + " — 알뜰폰이면 절반 이하",
+        b: "같은 번호로 알뜰폰 15,000원 요금제로 옮기면 월 " + won(tel - 15000) + " · 연 " +
+           won((tel - 15000) * 12) + " 차이입니다. 위약금·남은 할부를 먼저 확인하세요.",
+        href: "https://jm198875-veggie.github.io/mvno/", htext: "갈아타기 손익 계산해 보기 →" });
+    }
+
+    var cafe = ag.byCat.cafe || 0, cafeN = ag.cnt.cafe || 0;
+    if (cafeN >= 8 || cafe >= 100000){
+      d.push({ k: "tip", t: "카페·간식 " + cafeN + "회 · 월 " + won(cafe),
+        b: "한 달에 " + (cafeN / 30).toFixed(1) + "회꼴입니다. 30%만 줄이면 연 " + won(Math.round(cafe * 0.3) * 12) + "입니다." });
+    }
+    var del = ag.byCat.delivery || 0, delN = ag.cnt.delivery || 0;
+    if (delN >= 5 || del >= 150000){
+      d.push({ k: "tip", t: "배달·외식 " + delN + "건 · 월 " + won(del),
+        b: "주 " + (delN / 4.3).toFixed(1) + "회꼴입니다. 20%만 줄여도 연 " + won(Math.round(del * 0.2) * 12) + "." });
+    }
+
+    // 반복 결제(정기결제 의심)
+    var repName = null, repN = 0;
+    Object.keys(ag.repeat).forEach(function(k){
+      if (ag.repeat[k] > repN && k.length > 1){ repN = ag.repeat[k]; repName = k; }
+    });
+    if (repN >= 4 && repName){
+      var shown = "";
+      state.rows.forEach(function(r){
+        if (!shown && normalizeMerchant(r.merchant).toLowerCase().replace(/\s+/g, "") === repName) shown = r.merchant;
+      });
+      d.push({ k: "good", t: "‘" + shown + "’ 결제가 " + repN + "번 찍혔습니다",
+        b: "정기결제라면 그대로 두고, 습관 결제라면 횟수를 줄이는 쪽이 효과가 큽니다." });
+    }
+
+    if (ag.total > 0 && ag.fixedRatio >= 0.45){
+      d.push({ k: "hot", t: "고정지출이 " + pct(ag.fixedRatio, 0) + " — 카드값의 절반 가까이",
+        b: "월 " + won(ag.fixed) + "이 선택 없이 나갑니다. 보험·구독·통신처럼 줄일 수 있는 고정비부터 손대면 효과가 오래갑니다." });
+    }
+
+    // 최대 단일 지출
+    var top = null;
+    state.rows.forEach(function(r){ if (!top || r.amount > top.amount) top = r; });
+    if (top && ag.total > 0 && top.amount / ag.total >= 0.2){
+      d.push({ k: "good", t: "‘" + top.merchant + "’ 한 건이 전체의 " + pct(top.amount / ag.total, 0),
+        b: won(top.amount) + " 한 번으로 지출의 큰 부분이 채워졌습니다. 이 건이 일회성인지 매달 반복인지 확인해 보세요." });
+    }
+
+    // 소액 다수
+    var martN = ag.cnt.mart || 0, martV = ag.byCat.mart || 0;
+    if (martN >= 8 && martV > 0 && martV / martN < 9000){
+      d.push({ k: "tip", t: "편의점·마트 " + martN + "건, 건당 " + won(martV / martN),
+        b: "소액이 자주 나가는 유형입니다. 장보기를 주 1회로 묶으면 월 " + won(Math.round(martV * 0.15)) + " 정도가 줄어듭니다." });
+    }
+
+    if (!d.length){
+      d.push({ k: "good", t: "눈에 띄는 새는 돈이 없습니다",
+        b: "구독·통신·배달 모두 과하지 않습니다. 아래 시뮬레이터에서 5~10%만 조정해도 연간으로는 의미 있는 금액이 됩니다." });
+    }
+
+    box.innerHTML = d.map(function(x){
+      return '<div class="dg ' + x.k + '"><b>' + esc(x.t) + '</b><p>' + esc(x.b) + '</p>' +
+        (x.href ? '<a href="' + x.href + '" target="_blank" rel="noopener noreferrer">' + esc(x.htext || "자세히 →") + '</a>' : "") +
+      '</div>';
+    }).join("");
+  }
+
+  function renderSims(ag, sims){
+    var box = $("simList");
+    if (!sims.length){
+      box.innerHTML = "";
+      $("simEmpty").hidden = false;
+      $("simSum").hidden = true;
+      return;
+    }
+    $("simEmpty").hidden = true;
+    $("simSum").hidden = false;
+    box.innerHTML = sims.map(function(it){
+      var amt = Math.round(it.base * it.ratio / 100);
+      return '<div class="sim' + (it.on ? " on" : "") + '" data-sim="' + it.id + '">' +
+        '<div class="sim-top">' +
+          '<input type="checkbox" id="chk-' + it.id + '"' + (it.on ? " checked" : "") + ' aria-label="' + esc(it.label) + '">' +
+          '<label for="chk-' + it.id + '">' + esc(it.label) + '</label>' +
+          '<span class="sim-amt" data-amt="' + it.id + '">-' + fmt(amt) + '원/월</span>' +
+        '</div>' +
+        '<span class="sim-note">' + esc(it.note) + '</span>' +
+        '<div class="sim-rate">' +
+          '<input type="range" min="0" max="100" step="5" value="' + it.ratio + '" style="--pct:' + it.ratio + '%" data-ratio="' + it.id + '" aria-label="' + esc(it.label) + ' 비율">' +
+          '<span class="rv" data-rv="' + it.id + '">' + it.ratio + '%</span>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+    var st = simTotals(sims);
+    $("simTotal").textContent = "월 " + fmt(st.month) + "원 · 연 " + fmt(st.year) + "원";
+  }
+
+  function renderRows(ag){
+    var box = $("rows");
+    $("listCount").textContent = state.rows.length + "건";
+    $("listTotal").textContent = won(ag.total);
+    if (!state.rows.length){
+      box.innerHTML = "";
+      $("rowsEmpty").hidden = false;
+      return;
+    }
+    $("rowsEmpty").hidden = true;
+    box.innerHTML = state.rows.map(function(r){
+      var opts = CAT_ORDER.map(function(c){
+        return '<option value="' + c + '"' + (c === r.cat ? " selected" : "") + '>' + esc(CATS[c].label) + '</option>';
+      }).join("");
+      return '<div class="row" data-id="' + r.id + '">' +
+        '<div class="l1">' +
+          '<input class="m" type="text" value="' + esc(r.merchant) + '" maxlength="40" aria-label="가맹점">' +
+          '<input class="a" type="text" inputmode="numeric" value="' + fmt(r.amount) + '" aria-label="금액"><span class="unit">원</span>' +
+        '</div>' +
+        '<div class="l2">' +
+          '<input class="d" type="text" value="' + esc(r.date) + '" maxlength="10" aria-label="날짜" placeholder="12/03">' +
+          '<select aria-label="카테고리">' + opts + '</select>' +
+          '<button class="del" type="button" aria-label="삭제">✕</button>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+  }
+
+  /* =========================================================
+     7. 토스트 · 모달
+     ========================================================= */
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+  }
+  function openModal(id){
+    var m = $(id);
+    if (m) m.classList.add("open");
+  }
+  function closeModals(){
+    Array.prototype.forEach.call(document.querySelectorAll(".modal.open"), function(m){ m.classList.remove("open"); });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("[data-modal]"), function(b){
+    b.addEventListener("click", function(){ openModal(b.getAttribute("data-modal")); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-close]"), function(b){
+    b.addEventListener("click", closeModals);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".modal"), function(m){
+    m.addEventListener("click", function(e){ if (e.target === m) closeModals(); });
+  });
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeModals(); });
+
+  /* =========================================================
+     8. 내역 조작
+     ========================================================= */
+  function addRows(newRows, opts){
+    opts = opts || {};
+    var added = 0, dup = 0;
+    newRows.forEach(function(nr){
+      var key = nr.merchant.toLowerCase().replace(/\s+/g, "") + "|" + nr.amount + "|" + nr.date;
+      var exists = state.rows.some(function(r){
+        return (r.merchant.toLowerCase().replace(/\s+/g, "") + "|" + r.amount + "|" + r.date) === key;
+      });
+      if (exists && !opts.allowDup){ dup++; return; }
+      state.rows.push({
+        id: uid(),
+        date: nr.date || "",
+        merchant: nr.merchant,
+        amount: Math.max(0, Math.round(nr.amount)),
+        cat: CATS[nr.cat] ? nr.cat : classify(nr.merchant)
+      });
+      added++;
+    });
+    saveRows();
+    renderAll();
+    return { added: added, dup: dup };
+  }
+
+  function clearRows(){
+    state.rows = [];
+    saveRows();
+    $("listWrap").open = true;
+    renderAll();
+  }
+
+  /* =========================================================
+     9. OCR
+     ========================================================= */
+  var ocrWorker = null, ocrBusy = false, libPromise = null;
+  var imgItems = [];  // {id, url, name, status, text}
+
+  function loadScriptOnce(src){
+    if (window.Tesseract) return Promise.resolve();
+    if (libPromise) return libPromise;
+    libPromise = new Promise(function(res, rej){
+      var s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      var done = false;
+      var timer = setTimeout(function(){
+        if (!done){ done = true; rej(new Error("timeout")); }
+      }, 15000);
+      s.onload = function(){ if (!done){ done = true; clearTimeout(timer); res(); } };
+      s.onerror = function(){
+        if (done) return;
+        done = true; clearTimeout(timer);
+        libPromise = null;
+        if (s.parentNode) s.parentNode.removeChild(s);
+        rej(new Error("network"));
+      };
+      document.head.appendChild(s);
+    });
+    return libPromise;
+  }
+
+  function setProg(show, label, p){
+    var box = $("ocrProg");
+    box.hidden = !show;
+    if (!show) return;
+    if (label) $("ocrLabel").textContent = label;
+    if (typeof p === "number"){
+      $("ocrBar").style.width = Math.max(0, Math.min(100, p)).toFixed(0) + "%";
+      $("ocrPct").textContent = Math.max(0, Math.min(100, p)).toFixed(0) + "%";
+    }
+  }
+
+  function setThumbStatus(id, cls, text){
+    var el = document.querySelector('.thumb[data-id="' + id + '"] .st');
+    if (!el) return;
+    el.className = "st " + cls;
+    el.innerHTML = '<span class="dot"></span><span>' + esc(text) + '</span>';
+  }
+
+  function renderThumbs(){
+    var box = $("thumbs");
+    box.innerHTML = imgItems.map(function(it){
+      return '<div class="thumb" data-id="' + it.id + '">' +
+        '<img src="' + it.url + '" alt="' + esc(it.name) + '">' +
+        '<div class="st"><span class="dot"></span><span>대기</span></div>' +
+        '<button class="x" type="button" data-del="' + it.id + '" aria-label="이미지 제거">✕</button>' +
+      '</div>';
+    }).join("");
+  }
+
+  async function ensureWorker(){
+    await loadScriptOnce(OCR_LIB);
+    if (!window.Tesseract) throw new Error("no-engine");
+    if (ocrWorker) return ocrWorker;
+    setProg(true, "인식 엔진 준비 중…", 2);
+    ocrWorker = await window.Tesseract.createWorker(["kor", "eng"], 1, {
+      logger: function(m){
+        if (m && typeof m.progress === "number" && m.status && /recognizing|loading language|initializing/i.test(m.status)){
+          var p = Math.round(m.progress * 100);
+          setProg(true, m.status === "recognizing text" ? "글자 읽는 중…" : "언어 데이터 준비 중…", p);
+        }
+      }
+    });
+    try { await ocrWorker.setParameters({ preserve_interword_spaces: "1" }); } catch (e) {}
+    return ocrWorker;
+  }
+
+  async function runOCR(){
+    if (ocrBusy || !imgItems.length) return;
+    ocrBusy = true;
+    var totalNew = 0, okCount = 0, failCount = 0;
+    try {
+      setProg(true, "인식 엔진 준비 중…", 1);
+      $("ocrHint").textContent = "처음 한 번은 인식 엔진(약 15MB)을 내려받느라 20~40초 걸릴 수 있습니다.";
+      var worker;
+      try {
+        worker = await ensureWorker();
+      } catch (err){
+        setProg(false);
+        imgItems.forEach(function(it){ setThumbStatus(it.id, "err", "직접 입력 필요"); });
+        $("ocrHint").innerHTML = "<b>이 화면에서는 글자 인식을 쓸 수 없습니다.</b> 카드사 앱에서 사용내역을 복사해 위 칸에 붙여넣거나, 아래에서 직접 입력해 주세요. (웹 주소로 열면 이미지 인식이 그대로 동작합니다.)";
+        toast("이미지 인식 엔진을 불러오지 못했습니다");
+        ocrBusy = false;
+        return;
+      }
+      for (var i = 0; i < imgItems.length; i++){
+        var it = imgItems[i];
+        if (it.status === "done") { okCount++; continue; }
+        setThumbStatus(it.id, "run", "읽는 중…");
+        setProg(true, "글자 읽는 중… (" + (i + 1) + "/" + imgItems.length + ")", 5);
+        try {
+          var res = await worker.recognize(it.url);
+          var text = (res && res.data && res.data.text) ? res.data.text : "";
+          it.text = text;
+          var parsed = parseStatement(text);
+          var r = addRows(parsed.rows);
+          totalNew += r.added;
+          it.status = r.added > 0 ? "done" : "empty";
+          if (r.added > 0){
+            okCount++;
+            setThumbStatus(it.id, "ok", r.added + "건 추출");
+          } else {
+            failCount++;
+            setThumbStatus(it.id, "err", "읽지 못함");
+          }
+        } catch (e){
+          failCount++;
+          it.status = "fail";
+          setThumbStatus(it.id, "err", "실패");
+        }
+      }
+      setProg(true, "완료", 100);
+      setTimeout(function(){ setProg(false); }, 900);
+      if (totalNew > 0){
+        $("ocrHint").textContent = imgItems.length + "장에서 " + totalNew + "건을 정리했습니다. 가맹점·금액이 맞는지 아래 목록에서 확인해 주세요.";
+        toast(totalNew + "건을 정리했습니다");
+      } else {
+        $("ocrHint").innerHTML = "<b>글자를 잘 읽지 못했습니다.</b> 화면을 확대해 다시 캡처하거나, 사용내역을 복사해 텍스트로 붙여넣는 편이 정확합니다.";
+        toast("읽어낸 내역이 없습니다");
+      }
+      if (failCount && totalNew){
+        $("ocrHint").textContent += " (" + failCount + "장은 읽지 못했습니다)";
+      }
+    } catch (e){
+      setProg(false);
+      toast("인식 중 문제가 생겼습니다. 텍스트 붙여넣기를 이용해 주세요.");
+    }
+    ocrBusy = false;
+  }
+
+  function handleFiles(files){
+    var list = Array.prototype.slice.call(files || []).filter(function(f){
+      return f && /^image\//.test(f.type || "");
+    });
+    if (!list.length){
+      toast("이미지 파일만 올릴 수 있습니다");
+      return;
+    }
+    var tooBig = list.filter(function(f){ return f.size > 12 * 1024 * 1024; });
+    list = list.filter(function(f){ return f.size <= 12 * 1024 * 1024; });
+    if (tooBig.length) toast("12MB가 넘는 파일은 건너뛰었습니다");
+    list.slice(0, 5).forEach(function(f){
+      if (imgItems.length >= 5){
+        toast("한 번에 5장까지 올릴 수 있습니다");
+        return;
+      }
+      imgItems.push({ id: "i" + (Date.now().toString(36)) + imgItems.length, url: URL.createObjectURL(f), name: f.name || "image", status: "new" });
+    });
+    renderThumbs();
+    if (imgItems.length) runOCR();
+  }
+
+  /* =========================================================
+     10. 리포트
+     ========================================================= */
+  function buildReport(){
+    var ag = aggregate();
+    var sims = lastSims.length ? lastSims : buildSims(ag);
+    var st = simTotals(sims);
+    var lines = [];
+    lines.push("[카드 지출 리포트]" + (monthLabel() ? " · " + monthLabel() : ""));
+    lines.push("총 지출 " + won(ag.total) + " (" + state.rows.length + "건)");
+    lines.push("고정·구독 " + won(ag.fixed) + " (" + pct(ag.fixedRatio, 1) + ")");
+    lines.push("절약 시뮬레이션: 월 " + won(st.month) + " · 연 " + won(st.year));
+    lines.push("");
+    lines.push("▸ 절약 항목");
+    if (!st.month){
+      lines.push("· 선택한 항목 없음");
+    } else {
+      sims.forEach(function(it){
+        if (it.on && it.ratio > 0) lines.push("· " + it.label + " " + it.ratio + "% → -" + won(Math.round(it.base * it.ratio / 100)) + "/월");
+      });
+    }
+    lines.push("");
+    lines.push("▸ 카테고리별 지출");
+    CAT_ORDER.filter(function(c){ return (ag.byCat[c] || 0) > 0; })
+      .sort(function(a, b){ return ag.byCat[b] - ag.byCat[a]; })
+      .forEach(function(c){
+        lines.push("· " + CATS[c].label + " " + won(ag.byCat[c]) + " (" + pct(ag.byCat[c] / (ag.total || 1), 1) + ")");
+      });
+    lines.push("");
+    lines.push("카드 지출 스캔 · 연간 절약 계산기 https://jm198875-veggie.github.io/spend/");
+    return lines.join("\n");
+  }
+
+  function copyText(text){
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      return navigator.clipboard.writeText(text).then(function(){ return true; }).catch(function(){ return false; });
+    }
+    return Promise.resolve(false);
+  }
+
+  function buildCsv(){
+    var ag = aggregate();
+    var sims = lastSims.length ? lastSims : buildSims(ag);
+    var st = simTotals(sims);
+    var q = function(s){ return '"' + String(s === undefined ? "" : s).replace(/"/g, '""') + '"'; };
+    var out = ["날짜,가맹점,카테고리,금액(원)"];
+    state.rows.forEach(function(r){
+      out.push([q(r.date), q(r.merchant), q(CATS[r.cat].label), r.amount].join(","));
+    });
+    out.push("");
+    out.push(["합계","","", ag.total].join(","));
+    out.push(["건수","","", state.rows.length].join(","));
+    out.push(["고정·구독","","", ag.fixed].join(","));
+    out.push(["절약 월","","", st.month].join(","));
+    out.push(["절약 연","","", st.year].join(","));
+    out.push("");
+    out.push("절약 항목,비율(%),월 절약(원)");
+    sims.forEach(function(it){
+      out.push([q(it.label), it.on ? it.ratio : 0, it.on ? Math.round(it.base * it.ratio / 100) : 0].join(","));
+    });
+    return "\ufeff" + out.join("\r\n");
+  }
+
+  function downloadCsv(){
+    try {
+      var blob = new Blob([buildCsv()], { type: "text/csv;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      var lab = monthLabel();
+      var ml = lab ? lab.replace(/\s/g, "").replace("년", "-").replace("월", "") : "list";
+      a.href = url;
+      a.download = "card-spend-" + ml + ".csv";
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
+      toast("CSV 파일을 내려받았습니다");
+    } catch (e){
+      toast("CSV를 만들지 못했습니다");
+    }
+  }
+
+  /* =========================================================
+     11. 샘플 데이터
+     ========================================================= */
+  var SAMPLE_OFFICE = [
+    ["12/01","스타벅스 강남2호점",5600],["12/01","GS25 역삼점",4200],["12/01","카카오T 택시",8700],
+    ["12/02","배달의민족",21500],["12/02","메가커피 선릉점",2500],["12/02","쿠팡",34900],
+    ["12/03","넷플릭스",17000],["12/03","이마트 성수",64300],["12/04","스타벅스 삼성역점",6100],
+    ["12/04","교촌치킨",23000],["12/05","유튜브 프리미엄",14900],["12/05","올리브영",28400],
+    ["12/06","쿠팡이츠",18900],["12/06","컴포즈커피",1800],["12/07","SKT 통신요금",46200],
+    ["12/07","티머니 충전",55000],["12/08","무신사",79000],["12/08","GS25 역삼점",6500],
+    ["12/09","스타벅스 강남2호점",5600],["12/09","배달의민족",26800],["12/10","멜론",10900],
+    ["12/10","다이소",12000],["12/11","이마트 성수",41200],["12/11","메가커피 선릉점",2500],
+    ["12/12","요기요",19400],["12/12","스타벅스 강남2호점",5600],["12/13","CGV 용산아이파크몰",15000],
+    ["12/13","카카오T 택시",7800],["12/14","쿠팡",22900],["12/14","배달의민족",24700],
+    ["12/15","서울아산병원",32000],["12/15","스타벅스 강남2호점",5600]
+  ];
+  var SAMPLE_FAMILY = [
+    ["12/01","이마트 트레이더스",187400],["12/01","쿠팡",56300],["12/02","배달의민족",28900],
+    ["12/02","스타벅스 대장점",5600],["12/03","넷플릭스",17000],["12/03","삼성생명 보험료",92000],
+    ["12/04","마켓컬리",68400],["12/04","쿠팡와우 멤버십",7890],["12/05","SKT 통신요금",46200],
+    ["12/05","KT 인터넷",33000],["12/06","이마트 대장점",124500],["12/06","올리브영",21000],
+    ["12/07","도시가스",64500],["12/07","한국전력",42300],["12/08","아파트관리비",178000],
+    ["12/08","GS25 대장점",7800],["12/09","배달의민족",31200],["12/09","메가커피",2500],
+    ["12/10","유튜브 프리미엄",14900],["12/10","이케아 광명",89000],["12/11","SK에너지 주유",78000],
+    ["12/11","소아과의원",18000],["12/12","쿠팡이츠",24500],["12/12","다이소",9500],
+    ["12/13","교보문고",27000],["12/13","파리바게뜨",12800],["12/14","이마트 대장점",76800],
+    ["12/14","티빙",13900],["12/15","배달의민족",26900],["12/15","세븐일레븐",5300]
+  ];
+
+  function loadSample(kind){
+    var src = kind === "family" ? SAMPLE_FAMILY : SAMPLE_OFFICE;
+    var rows = src.map(function(a){ return { date: a[0], merchant: a[1], amount: a[2], cat: classify(a[1]) }; });
+    state.rows = [];
+    state.sim = {};
+    addRows(rows, { allowDup: true });
+    saveSim();
+    $("listWrap").open = true;
+    toast((kind === "family" ? "신혼·가정" : "직장인") + " 샘플 " + rows.length + "건을 불러왔습니다");
+  }
+
+  /* =========================================================
+     12. 이벤트 연결
+     ========================================================= */
+  function init(){
+    // 카테고리 select 채우기 (직접 추가)
+    $("m-cat").innerHTML = CAT_ORDER.map(function(c){
+      return '<option value="' + c + '"' + (c === "etc" ? " selected" : "") + '>' + esc(CATS[c].label) + '</option>';
+    }).join("");
+
+    // 샘플
+    $("btn-sample-office").addEventListener("click", function(){ loadSample("office"); });
+    $("btn-sample-family").addEventListener("click", function(){ loadSample("family"); });
+
+    // 파일
+    var fi = $("fileInput");
+    fi.addEventListener("change", function(){
+      handleFiles(fi.files);
+      fi.value = "";
+    });
+    var drop = $("drop");
+    ["dragenter","dragover"].forEach(function(ev){
+      drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add("over"); });
+    });
+    ["dragleave","drop"].forEach(function(ev){
+      drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove("over"); });
+    });
+    drop.addEventListener("drop", function(e){
+      if (e.dataTransfer && e.dataTransfer.files) handleFiles(e.dataTransfer.files);
+    });
+    $("thumbs").addEventListener("click", function(e){
+      var b = e.target.closest("[data-del]");
+      if (!b) return;
+      var id = b.getAttribute("data-del");
+      imgItems = imgItems.filter(function(it){ return it.id !== id; });
+      renderThumbs();
+    });
+
+    // 붙여넣기 파싱
+    $("btn-parse").addEventListener("click", function(){
+      var txt = $("pasteText").value;
+      if (!txt.trim()){ toast("붙여넣은 내역이 없습니다"); return; }
+      var parsed = parseStatement(txt);
+      if (!parsed.rows.length){
+        toast("내역을 찾지 못했습니다. ‘가맹점 금액’ 형태인지 확인해 주세요");
+        return;
+      }
+      var r = addRows(parsed.rows);
+      var msg = r.added + "건을 추가했습니다";
+      if (r.dup) msg += " (중복 " + r.dup + "건 제외)";
+      toast(msg);
+      $("pasteText").value = "";
+      $("listWrap").open = true;
+    });
+
+    // 직접 추가
+    function manualAdd(){
+      var m = $("m-merchant").value.trim();
+      var a = num($("m-amount").value);
+      if (!m){ toast("가맹점 이름을 넣어 주세요"); $("m-merchant").focus(); return; }
+      if (!a){ toast("금액을 넣어 주세요"); $("m-amount").focus(); return; }
+      addRows([{ date: $("m-date").value.trim(), merchant: m, amount: a, cat: $("m-cat").value }], { allowDup: true });
+      $("m-merchant").value = ""; $("m-amount").value = ""; $("m-date").value = "";
+      $("m-merchant").focus();
+      toast("1건을 추가했습니다");
+    }
+    $("btn-add").addEventListener("click", manualAdd);
+    $("m-amount").addEventListener("input", function(){
+      var v = num(this.value);
+      this.value = v ? fmt(v) : "";
+    });
+    $("m-amount").addEventListener("keydown", function(e){ if (e.key === "Enter") manualAdd(); });
+
+    // 목록 편집 (이벤트 위임)
+    var rowsBox = $("rows");
+    rowsBox.addEventListener("input", function(e){
+      var row = e.target.closest(".row");
+      if (!row) return;
+      var id = row.getAttribute("data-id");
+      var item = state.rows.filter(function(r){ return r.id === id; })[0];
+      if (!item) return;
+      if (e.target.classList.contains("m")){
+        item.merchant = e.target.value.slice(0, 40);
+      } else if (e.target.classList.contains("a")){
+        var v = num(e.target.value);
+        e.target.value = v ? fmt(v) : "";
+        item.amount = v;
+      } else if (e.target.classList.contains("d")){
+        item.date = e.target.value.slice(0, 10);
+      }
+      saveRows();
+      // 구조는 그대로 두고 숫자만 갱신
+      var ag = aggregate();
+      var sims = buildSims(ag);
+      lastSims = sims;
+      renderKpi(ag, sims);
+      renderCats(ag);
+      renderDiag(ag);
+      renderSims(ag, sims);
+      $("listCount").textContent = state.rows.length + "건";
+      $("listTotal").textContent = won(ag.total);
+    });
+    rowsBox.addEventListener("change", function(e){
+      var row = e.target.closest(".row");
+      if (!row) return;
+      var id = row.getAttribute("data-id");
+      var item = state.rows.filter(function(r){ return r.id === id; })[0];
+      if (!item) return;
+      if (e.target.tagName === "SELECT"){
+        item.cat = e.target.value;
+        saveRows();
+        renderAll();
+      }
+    });
+    rowsBox.addEventListener("click", function(e){
+      var b = e.target.closest(".del");
+      if (!b) return;
+      var row = b.closest(".row");
+      var id = row.getAttribute("data-id");
+      state.rows = state.rows.filter(function(r){ return r.id !== id; });
+      saveRows();
+      renderAll();
+    });
+
+    // 시뮬레이터
+    var simBox = $("simList");
+    simBox.addEventListener("change", function(e){
+      var box = e.target.closest(".sim");
+      if (!box) return;
+      var id = box.getAttribute("data-sim");
+      var it = lastSims.filter(function(x){ return x.id === id; })[0];
+      if (!it) return;
+      if (e.target.type === "checkbox"){
+        it.on = e.target.checked;
+        box.classList.toggle("on", it.on);
+      } else if (e.target.getAttribute("data-ratio")){
+        it.ratio = Number(e.target.value);
+      }
+      state.sim[id] = { on: it.on, ratio: it.ratio };
+      saveSim();
+      updateSimNumbers();
+    });
+    simBox.addEventListener("input", function(e){
+      if (!e.target.getAttribute("data-ratio")) return;
+      var box = e.target.closest(".sim");
+      var id = box.getAttribute("data-sim");
+      var it = lastSims.filter(function(x){ return x.id === id; })[0];
+      if (!it) return;
+      it.ratio = Number(e.target.value);
+      state.sim[id] = { on: it.on, ratio: it.ratio };
+      updateSimNumbers();
+    });
+
+    // 전체 지우기 (두 번 확인)
+    var clearArmed = null;
+    $("btn-clear").addEventListener("click", function(){
+      if (!state.rows.length){ toast("지울 내역이 없습니다"); return; }
+      if (!clearArmed){
+        clearArmed = setTimeout(function(){ clearArmed = null; $("btn-clear").textContent = "전체 지우기"; $("btn-clear").classList.remove("danger"); }, 3200);
+        $("btn-clear").textContent = "정말 지울까요? 한 번 더";
+        $("btn-clear").classList.add("danger");
+        return;
+      }
+      clearTimeout(clearArmed); clearArmed = null;
+      $("btn-clear").textContent = "전체 지우기";
+      $("btn-clear").classList.remove("danger");
+      clearRows();
+      toast("내역을 모두 지웠습니다");
+    });
+
+    // 복사
+    $("btn-copy").addEventListener("click", function(){
+      var text = buildReport();
+      copyText(text).then(function(ok){
+        if (ok){ toast("리포트를 복사했습니다"); return; }
+        $("copy-text").value = text;
+        openModal("modal-copy");
+      });
+    });
+    $("copy-select-all").addEventListener("click", function(){
+      var ta = $("copy-text");
+      ta.focus(); ta.select();
+      try { document.execCommand("copy"); toast("복사했습니다"); } catch (e){ toast("길게 눌러 복사해 주세요"); }
+    });
+
+    // CSV
+    $("btn-csv").addEventListener("click", function(){
+      if (!state.rows.length){ toast("내보낼 내역이 없습니다"); return; }
+      downloadCsv();
+    });
+
+    // 시작
+    loadState();
+    renderAll();
+  }
+
+  function updateSimNumbers(){
+    var total = 0;
+    lastSims.forEach(function(it){
+      var amt = it.on ? Math.round(it.base * it.ratio / 100) : 0;
+      total += amt;
+      var a = document.querySelector('[data-amt="' + it.id + '"]');
+      if (a) a.textContent = "-" + fmt(amt) + "원/월";
+      var rv = document.querySelector('[data-rv="' + it.id + '"]');
+      if (rv) rv.textContent = it.ratio + "%";
+      var rg = document.querySelector('[data-ratio="' + it.id + '"]');
+      if (rg) rg.style.setProperty("--pct", it.ratio + "%");
+      var box = document.querySelector('.sim[data-sim="' + it.id + '"]');
+      if (box) box.classList.toggle("on", it.on);
+      var chk = document.getElementById("chk-" + it.id);
+      if (chk) chk.checked = it.on;
+    });
+    $("simTotal").textContent = "월 " + fmt(total) + "원 · 연 " + fmt(total * 12) + "원";
+    var ag = aggregate();
+    renderKpi(ag, lastSims);
+  }
+
+  if (document.readyState === "loading"){
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
