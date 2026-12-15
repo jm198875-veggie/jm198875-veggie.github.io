@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>알뜰폰 갈아타기 계산기</title>
-<meta name="description" content="알뜰폰 갈아타기 손익 계산 — 12·24개월 총비용, 실질 체감 월요금, 손익분기 개월 수. 프로모션 만료일과 번호이동 90일 제한 D-day, 캘린더(.ics) 알림, 편의점 유심·eSIM 개통 가이드까지 한 화면에서. 입력값은 서버로 전송되지 않습니다.">
+<meta name="description" content="알뜰폰 갈아타기 손익 계산 — 12·24개월 총비용, 실질 체감 월요금, 손익분기 개월 수. 2026년 12월 추천 요금제 18종을 망·속도별로 검색해 바로 계산에 넣어 보세요. 프로모션 만료일과 번호이동 90일 제한 D-day, 캘린더(.ics) 알림, 편의점 유심·eSIM 개통 가이드까지 한 화면에서. 입력값은 서버로 전송되지 않습니다.">
 <meta name="theme-color" content="#F2F4F8">
 <link rel="canonical" href="https://jm198875-veggie.github.io/mvno/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="알뜰폰 갈아타기 계산기">
-<meta property="og:description" content="프로모션 700원 요금제, 2년 뒤 얼마 남을까? 손익분기·만기 D-day·유심 가이드까지 한 화면에서.">
+<meta property="og:description" content="프로모션 700원 요금제, 2년 뒤 얼마 남을까? 추천 요금제 18종 검색부터 손익분기·만기 D-day·유심 가이드까지 한 화면에서.">
 <meta property="og:url" content="https://jm198875-veggie.github.io/mvno/">
 <meta property="og:locale" content="ko_KR">
 <meta name="robots" content="index,follow">
@@ -113,7 +113,7 @@ a{color:var(--brand)}
 
 /* ---------- 탭 ---------- */
 .tabs{
-  position:sticky;top:0;z-index:40;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;
+  position:sticky;top:0;z-index:40;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;
   padding:6px;margin:4px 0 16px;
   background:color-mix(in srgb, var(--paper) 88%, transparent);
   -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
@@ -368,6 +368,73 @@ a{color:var(--brand)}
 .chk label span.on{color:var(--ink-3);text-decoration:line-through}
 .faq-q{font-weight:800;color:var(--ink)}
 
+/* ---------- 02 추천 요금제 ---------- */
+.searchbar{display:flex;align-items:center;gap:8px;margin-top:12px}
+.searchbar input{
+  flex:1;min-width:0;border:1px solid var(--line-2);background:var(--paper);border-radius:11px;
+  padding:11px 12px;font-family:var(--font);font-size:14px;font-weight:600;color:var(--ink);
+}
+.searchbar input::placeholder{font-weight:500;font-size:12.5px;color:var(--ink-3)}
+.searchbar input:focus{outline:2px solid var(--brand);outline-offset:1px;border-color:transparent;background:var(--card)}
+.filters{margin-top:10px}
+.filters .grp{display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;padding:1px 0 6px}
+.filters .grp::-webkit-scrollbar{display:none}
+.filters .lb{
+  flex:none;width:24px;font-family:var(--mono);font-size:9.5px;font-weight:800;
+  letter-spacing:.04em;color:var(--ink-3);
+}
+.filters .chip{padding:6px 11px;font-size:11.5px}
+.result-line{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:15px 2px 9px}
+.result-line b{font-size:13px;font-weight:800;letter-spacing:-.02em}
+.result-line b em{font-family:var(--mono);font-style:normal;font-size:14px;color:var(--brand-2);margin:0 1px}
+.result-line span{font-size:10.5px;color:var(--ink-3);text-align:right}
+.plans{display:grid;gap:9px}
+@media (min-width:720px){ .plans{grid-template-columns:1fr 1fr} }
+.plan{
+  position:relative;display:flex;flex-direction:column;gap:8px;overflow:hidden;
+  background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px 12px;box-shadow:var(--shadow);
+}
+.plan::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--line-2)}
+.plan[data-net="SKT"]::before{background:#4A7BFF}
+.plan[data-net="KT"]::before{background:#12A594}
+.plan[data-net="LGU+"]::before{background:#D24A9E}
+.plan-top{display:flex;align-items:flex-start;justify-content:space-between;gap:9px}
+.plan-who{min-width:0}
+.plan-carrier{display:flex;align-items:center;gap:5px;margin-bottom:3px;font-size:11px;font-weight:700;color:var(--ink-3)}
+.net{
+  flex:none;font-family:var(--mono);font-size:9px;font-weight:800;letter-spacing:.01em;
+  padding:2px 5px;border-radius:5px;background:var(--paper-2);color:var(--ink-2);
+}
+.net[data-net="SKT"]{background:#E9EFFF;color:#1F49C8}
+.net[data-net="KT"]{background:#E0F5F1;color:#07756A}
+.net[data-net="LGU+"]{background:#FBE6F3;color:#A32E7E}
+.plan-name{display:block;font-size:13.5px;font-weight:800;letter-spacing:-.03em;line-height:1.36}
+.plan-ym{flex:none;text-align:right;padding-top:2px}
+.plan-ym span{display:block;font-size:9.5px;font-weight:700;color:var(--ink-3);letter-spacing:-.01em}
+.plan-ym b{font-family:var(--mono);font-size:16.5px;font-weight:800;letter-spacing:-.045em;color:var(--brand-2);line-height:1.2}
+.plan-ym b small{font-family:var(--font);font-size:10px;font-weight:700;color:var(--ink-2);margin-left:1px}
+.plan-meta{display:flex;flex-wrap:wrap;gap:4px}
+.pchip{font-size:10.5px;font-weight:600;color:var(--ink-2);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:2px 6px;line-height:1.45}
+.plan-price{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.plan-price b{font-family:var(--mono);font-size:13.5px;font-weight:800;letter-spacing:-.03em}
+.plan-price span{font-size:11px;color:var(--ink-3)}
+.plan-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:9px;border-top:1px dashed var(--line)}
+.plan-foot .fine2{font-family:var(--mono);font-size:10px;color:var(--ink-3)}
+.plan-foot .btn{flex:none}
+@media (prefers-color-scheme: dark){
+  .net[data-net="SKT"]{background:#16224A;color:#9DB4FF}
+  .net[data-net="KT"]{background:#0E2B28;color:#6FD8C8}
+  .net[data-net="LGU+"]{background:#2C1326;color:#F0A0D2}
+}
+.toast{
+  position:fixed;left:50%;z-index:80;max-width:calc(100% - 32px);text-align:center;
+  bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
+  background:var(--panel);color:var(--panel-ink);border-radius:12px;padding:10px 14px;
+  font-size:12px;font-weight:700;line-height:1.45;box-shadow:0 14px 26px -12px rgba(13,19,32,.85);
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
 /* ---------- 다른 계산기 / 푸터 ---------- */
 .xlink{
   display:flex;align-items:center;gap:12px;margin-top:18px;padding:14px 15px;
@@ -423,7 +490,11 @@ a{color:var(--brand)}
   .field .lbl b{font-size:13px}
   .inbox input{width:100px;font-size:14px}
   .dform input[type="text"],.dform input[type="date"]{width:132px}
-  .tabs button{font-size:11.5px;gap:3px}
+  .tabs button{font-size:10.5px;gap:2px;letter-spacing:-.045em;padding:9px 1px}
+  .tabs button .n{font-size:8.5px}
+  .plan{padding:12px 13px 11px}
+  .plan-name{font-size:13px}
+  .plan-ym b{font-size:15.5px}
 }
 </style>
 </head>
@@ -432,12 +503,13 @@ a{color:var(--brand)}
 <header class="hero">
     <div class="hero-top">
       <div class="brand"><span class="brand-mark">MVNO</span>실속 계산기 <span class="dot">2호</span></div>
-      <span class="env">v1.0 · 2026.12</span>
+      <span class="env">v1.1 · 2026.12</span>
     </div>
     <h1>알뜰폰 갈아타기,<br><em class="mark">2년 총액</em>으로 판단한다</h1>
-    <p>700원 특가가 정말 싼지, 6개월 뒤 정상가까지 넣어 12·24개월 총비용과 손익분기를 계산합니다. 프로모션 만기와 번호이동 90일 제한은 캘린더 알림으로, 유심·eSIM 개통은 체크리스트로 챙기세요.</p>
+    <p>700원 특가가 정말 싼지, 6개월 뒤 정상가까지 넣어 12·24개월 총비용과 손익분기를 계산합니다. 2026년 12월 추천 요금제 18종을 검색해 넣으면 2년 체감가가 바로 나오고, 프로모션 만기·번호이동 90일 제한은 캘린더 알림으로, 유심·eSIM 개통은 체크리스트로 챙기세요.</p>
     <div class="pills">
       <span class="pill"><i></i>손익 비교</span>
+      <span class="pill"><i></i>추천 요금제 18종</span>
       <span class="pill"><i></i>만기 D-day</span>
       <span class="pill"><i></i>유심 가이드</span>
     </div>
@@ -445,8 +517,9 @@ a{color:var(--brand)}
 
   <nav class="tabs" role="tablist" aria-label="계산기 탭">
     <button type="button" id="tabbtn-compare" role="tab" aria-selected="true" aria-controls="tab-compare"><span class="n">01</span>손익 비교</button>
-    <button type="button" id="tabbtn-dday" role="tab" aria-selected="false" aria-controls="tab-dday"><span class="n">02</span>만기 D-day</button>
-    <button type="button" id="tabbtn-guide" role="tab" aria-selected="false" aria-controls="tab-guide"><span class="n">03</span>개통 가이드</button>
+    <button type="button" id="tabbtn-plans" role="tab" aria-selected="false" aria-controls="tab-plans"><span class="n">02</span>추천 요금제</button>
+    <button type="button" id="tabbtn-dday" role="tab" aria-selected="false" aria-controls="tab-dday"><span class="n">03</span>만기 D-day</button>
+    <button type="button" id="tabbtn-guide" role="tab" aria-selected="false" aria-controls="tab-guide"><span class="n">04</span>개통 가이드</button>
   </nav>
 
   <main>
@@ -477,7 +550,7 @@ a{color:var(--brand)}
         </div>
 
         <div class="card next">
-          <div class="card-head"><span class="tag">바꾸면</span><h2>새 알뜰폰 요금제</h2></div>
+          <div class="card-head"><span class="tag">바꾸면</span><h2>새 알뜰폰 요금제</h2><button type="button" class="btn tiny" id="goPlans" style="margin-left:auto">요금제 검색 →</button></div>
           <div class="fields">
             <label class="field">
               <span class="lbl"><b>프로모션 월 요금</b><i>특가 기간에 내는 금액</i></span>
@@ -575,7 +648,57 @@ a{color:var(--brand)}
         최소 유지 기간·반환 조건·데이터 소진 후 속도 같은 조건은 금액에 넣지 않았습니다. 실제 청구서와 다를 수 있으니 신청 전 조건을 확인하세요.
       </p>
     </section>
-    <!-- ================= 탭 2 : 만기 · 90일 D-day ================= -->
+
+    <!-- ================= 탭 2 : 추천 요금제 ================= -->
+    <section id="tab-plans" role="tabpanel" aria-labelledby="tabbtn-plans" hidden>
+      <div class="card">
+        <div class="card-head"><span class="tag">검색</span><h2>2026년 12월 추천 요금제 18종</h2></div>
+        <p class="lead">지금 실제로 팔고 있는 인기·특가 요금제를 망과 속도별로 모았습니다. 카드의 <b>2년 체감 월요금</b>은 프로모션이 끝난 뒤 정상가와 유심비까지 24개월로 나눈 값이라, 싸 보이는 가격의 함정을 바로 볼 수 있습니다.</p>
+        <div class="searchbar">
+          <input id="planQ" type="search" placeholder="통신사·요금제명·데이터 (예: 7GB, 모빙, 15GB)" autocomplete="off" aria-label="요금제 검색">
+        </div>
+        <div class="filters">
+          <div class="grp" role="group" aria-label="통신망">
+            <span class="lb">망</span>
+            <button type="button" class="chip" data-net-filter="전체" aria-pressed="true">전체</button>
+            <button type="button" class="chip" data-net-filter="SKT" aria-pressed="false">SKT</button>
+            <button type="button" class="chip" data-net-filter="KT" aria-pressed="false">KT</button>
+            <button type="button" class="chip" data-net-filter="LGU+" aria-pressed="false">LG U+</button>
+          </div>
+          <div class="grp" role="group" aria-label="속도·용량">
+            <span class="lb">속도</span>
+            <button type="button" class="chip" data-speed-filter="전체" aria-pressed="true">전체</button>
+            <button type="button" class="chip" data-speed-filter="초저가" aria-pressed="false">초저가</button>
+            <button type="button" class="chip" data-speed-filter="1Mbps" aria-pressed="false">1Mbps</button>
+            <button type="button" class="chip" data-speed-filter="3Mbps" aria-pressed="false">3Mbps</button>
+            <button type="button" class="chip" data-speed-filter="5Mbps+" aria-pressed="false">5Mbps+</button>
+          </div>
+          <div class="grp" role="group" aria-label="정렬">
+            <span class="lb">정렬</span>
+            <button type="button" class="chip" data-sort="y2" aria-pressed="true">2년 체감 낮은순</button>
+            <button type="button" class="chip" data-sort="promo" aria-pressed="false">프로모션가 낮은순</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="result-line">
+        <b>요금제 <em id="planCount">18</em>개</b>
+        <span id="planSortNote">2년 체감 월요금 낮은 순</span>
+      </div>
+      <ul class="plans" id="planList"></ul>
+      <div class="empty" id="planEmpty" hidden><b>조건에 맞는 요금제가 없습니다</b>검색어를 지우거나 필터를 ‘전체’로 바꿔 보세요.</div>
+
+      <div class="notice cool" style="margin-top:14px">
+        <span class="ico">ⓘ</span>
+        <span>요금제 조건과 프로모션은 <b>2026년 12월 조사 기준 참고용</b>이며, 가입 전 해당 통신사 페이지에서 최신 조건을 확인하세요. 유심비는 일반 유심 기준(6,600원, 프리티·모빙 4,400원)으로 넣었고 eSIM(2,750원 안팎)·NFC 유심(8,800원)은 다릅니다. 사은품·제휴 혜택은 계산에 넣지 않았습니다.</span>
+      </div>
+
+      <p class="fine">
+        <b>자료</b> — 2026년 12월 15일 공개 비교(빠꼼이·IT픽·평교 알뜰폰 특가)·사업자 안내에서 확인한 7개월·12개월·평생 할인 요금제 중 망과 속도가 고른 18종입니다. 0원·10원대 특가는 가입 채널·재고·선착순 조건이 붙을 수 있으니 신청 화면에서 다시 확인하세요.
+      </p>
+    </section>
+
+    <!-- ================= 탭 3 : 만기 · 90일 D-day ================= -->
     <section id="tab-dday" role="tabpanel" aria-labelledby="tabbtn-dday" hidden>
       <div class="card dform">
         <div class="card-head"><span class="tag">등록</span><h2>회선 추가</h2></div>
@@ -613,7 +736,7 @@ a{color:var(--brand)}
 
       <div class="notice cool" style="margin-top:14px">
         <span class="ico">ⓘ</span>
-        <span>번호이동 제한은 <b>개통일부터 90일</b>입니다. 그 전에 옮기려면 KTOA 중립기관 해제가 필요하고, 개통 14일 안이라면 중립기관 대신 <b>개통 철회</b>가 더 쉽습니다. (자세한 내용은 3번 탭)</span>
+        <span>번호이동 제한은 <b>개통일부터 90일</b>입니다. 그 전에 옮기려면 KTOA 중립기관 해제가 필요하고, 개통 14일 안이라면 중립기관 대신 <b>개통 철회</b>가 더 쉽습니다. (자세한 내용은 4번 탭)</span>
       </div>
 
       <p class="fine">
@@ -621,7 +744,7 @@ a{color:var(--brand)}
       </p>
     </section>
 
-    <!-- ================= 탭 3 : 개통 가이드 ================= -->
+    <!-- ================= 탭 4 : 개통 가이드 ================= -->
     <section id="tab-guide" role="tabpanel" aria-labelledby="tabbtn-guide" hidden>
 
       <details class="acc" open>
@@ -712,7 +835,7 @@ a{color:var(--brand)}
             <label><input type="checkbox" data-chk="c6"><span>eSIM이면 QR 코드를 캡처해 저장했다 (한 번만 쓸 수 있음)</span></label>
             <label><input type="checkbox" data-chk="c7"><span>유심 등록 후 재부팅하고 전화·문자·데이터를 테스트했다</span></label>
             <label><input type="checkbox" data-chk="c8"><span>교통카드·간편결제·인증서를 새 회선에서 다시 등록했다</span></label>
-            <label><input type="checkbox" data-chk="c9"><span>프로모션 만료일을 2번 탭에 등록하고 .ics를 캘린더에 넣었다</span></label>
+            <label><input type="checkbox" data-chk="c9"><span>프로모션 만료일을 3번 탭에 등록하고 .ics를 캘린더에 넣었다</span></label>
             <label><input type="checkbox" data-chk="c10"><span>기존 요금제 자동이체·정기결제를 정리했다</span></label>
           </div>
         </div>
@@ -769,6 +892,8 @@ a{color:var(--brand)}
 
     <div class="ad-slot" id="ad-slot-bottom"></div>
 
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
     <footer class="foot">
       <div class="links">
         <button class="link" type="button" data-modal="modal-privacy">개인정보처리방침</button>
@@ -798,7 +923,7 @@ a{color:var(--brand)}
       <ul>
         <li>월 요금, 프로모션 개월, 개통일, 위약금 등은 화면 계산에만 쓰입니다.</li>
         <li>요금 계산 입력값은 서버에 저장되지 않으며, 브라우저를 닫으면 사라집니다.</li>
-        <li>2번 탭의 회선 목록과 3번 탭의 체크 상태는 이용자를 편하게 하려고 <strong>이 브라우저의 로컬 저장소(localStorage)</strong>에만 남습니다. 언제든 브라우저의 저장 데이터 삭제로 지울 수 있습니다.</li>
+        <li>3번 탭의 회선 목록과 4번 탭의 체크 상태는 이용자를 편하게 하려고 <strong>이 브라우저의 로컬 저장소(localStorage)</strong>에만 남습니다. 언제든 브라우저의 저장 데이터 삭제로 지울 수 있습니다.</li>
         <li>내려받는 캘린더(.ics) 파일은 이용자의 기기에서 만들어지고, 이용자가 직접 자기 캘린더에 추가합니다.</li>
       </ul>
 
@@ -857,7 +982,14 @@ a{color:var(--brand)}
         <li>프로모션 체감 월요금 = (프로모션 요금 × 개월 + 유심·배송 − 사은품) ÷ 개월.</li>
         <li>손익분기 = 누적 (그대로 − 갈아타기)가 처음 0을 넘는 개월. 60개월까지 계산합니다.</li>
       </ul>
-      <h4>D-day (2번 탭)</h4>
+      <h4>추천 요금제 (2번 탭)</h4>
+      <ul>
+        <li>2년 체감 월요금 = (프로모션 요금 × 프로모션 개월 + 정상가 × 남은 개월 + 유심비) ÷ 24.</li>
+        <li>평생 할인 요금제는 24개월 내내 같은 금액으로 계산했습니다.</li>
+        <li>유심비는 일반 유심 기준이고, eSIM·NFC 유심은 다릅니다. 사은품·제휴 혜택은 넣지 않았습니다.</li>
+        <li>「이 요금제로 계산하기」는 1번 탭의 새 요금제 칸에 요금·개월·정상가·유심비를 넣고 손익을 다시 계산합니다.</li>
+      </ul>
+      <h4>D-day (3번 탭)</h4>
       <ul>
         <li>프로모션 만료일 = 개통일 + 프로모션 개월 (그날부터 정상가 적용).</li>
         <li>번호이동 90일 해제일 = 개통일 + 90일.</li>
@@ -916,7 +1048,7 @@ function storeSet(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
 function storeDel(k){ try { localStorage.removeItem(k); } catch(e){} }
 
 /* ================= 탭 ================= */
-var TAB_IDS = ['compare', 'dday', 'guide'];
+var TAB_IDS = ['compare', 'plans', 'dday', 'guide'];
 function selectTab(name){
   TAB_IDS.forEach(function(t){
     var btn = document.getElementById('tabbtn-' + t);
@@ -1420,6 +1552,155 @@ $$('#chk input[type="checkbox"]').forEach(function(cb){
   });
 });
 
+/* ================= 2탭 : 추천 요금제 ================= */
+/* 2026년 12월 조사 기준 참고용 데이터. 공개 비교(빠꼼이·IT픽·평교)와 사업자 안내에서 확인한 값. */
+var PLANS = [
+  { carrier:'아이즈모바일', name:'[L]세이브미니유심 5GB', net:'LGU+', cat:'초저가', data:'5GB · 다 쓰면 추가 과금', call:'통화 100분 · 문자 50건', promo:450, months:24, normal:450, usim:6600, life:true },
+  { carrier:'티플러스', name:'가성비플러스 6GB/350분', net:'SKT', cat:'초저가', data:'6GB · 다 쓰면 추가 과금', call:'통화 350분 · 문자 100건', promo:10, months:12, normal:9900, usim:6600 },
+  { carrier:'더원모바일', name:'TOP 11GB 기본 (밀리의서재)', net:'KT', cat:'초저가', data:'11GB + 매일 2GB · 다 쓰면 3Mbps', call:'통화·문자 무제한', promo:990, months:7, normal:40700, usim:6600 },
+  { carrier:'프리티', name:'(5G)데이터빠른 125GB+', net:'LGU+', cat:'초저가', data:'125GB · 다 쓰면 5Mbps', call:'통화·문자 무제한', promo:1100, months:7, normal:58300, usim:4400 },
+  { carrier:'찬스모바일', name:'음성기본 7GB+', net:'LGU+', cat:'1Mbps', data:'7GB · 다 쓰면 1Mbps', call:'통화·문자 무제한', promo:990, months:7, normal:20900, usim:6600 },
+  { carrier:'A모바일', name:'A 넥스트 7GB+', net:'SKT', cat:'1Mbps', data:'7GB · 다 쓰면 1Mbps', call:'통화·문자 무제한', promo:2000, months:7, normal:18900, usim:6600 },
+  { carrier:'아이즈모바일', name:'[K]롯시&밀리 7GB+', net:'KT', cat:'1Mbps', data:'7GB · 다 쓰면 1Mbps', call:'통화·문자 무제한', promo:1890, months:7, normal:28600, usim:6600 },
+  { carrier:'시월모바일', name:'평생 통화기본 7GB+', net:'LGU+', cat:'1Mbps', data:'7GB · 다 쓰면 1Mbps', call:'통화·문자 무제한', promo:8700, months:24, normal:8700, usim:6600, life:true },
+  { carrier:'모빙', name:'100분 15GB+', net:'SKT', cat:'3Mbps', data:'15GB · 다 쓰면 3Mbps', call:'통화 100분 · 문자 100건', promo:2200, months:7, normal:36300, usim:4400 },
+  { carrier:'프리티', name:'데이터안심 15G+', net:'LGU+', cat:'3Mbps', data:'15GB · 다 쓰면 3Mbps', call:'통화 100분 · 문자 100건', promo:2750, months:7, normal:38500, usim:4400 },
+  { carrier:'더원모바일', name:'TOP 15GB 100분 (밀리의서재)', net:'KT', cat:'3Mbps', data:'15GB · 다 쓰면 3Mbps', call:'통화 100분 · 문자 100건', promo:15400, months:12, normal:33000, usim:6600 },
+  { carrier:'아이즈모바일', name:'[L]무한100분 15GB+', net:'LGU+', cat:'3Mbps', data:'15GB · 다 쓰면 3Mbps', call:'통화 100분 · 문자 100건', promo:18900, months:24, normal:18900, usim:6600, life:true },
+  { carrier:'A모바일', name:'A 넥스트 71GB+', net:'SKT', cat:'3Mbps', data:'11GB + 매일 2GB · 다 쓰면 3Mbps', call:'통화·문자 무제한', promo:3000, months:7, normal:36300, usim:6600 },
+  { carrier:'쉐이크모바일', name:'쉐이크 LTE 11GB+일2GB+', net:'KT', cat:'3Mbps', data:'11GB + 매일 2GB · 다 쓰면 3Mbps', call:'통화·문자 무제한', promo:23900, months:24, normal:23900, usim:6600, life:true },
+  { carrier:'A모바일', name:'A 넥스트 100GB+', net:'SKT', cat:'5Mbps+', data:'100GB · 다 쓰면 5Mbps', call:'통화·문자 무제한', promo:7000, months:7, normal:45100, usim:6600 },
+  { carrier:'더원모바일', name:'TOP 100GB 기본 (밀리의서재)', net:'KT', cat:'5Mbps+', data:'100GB · 다 쓰면 5Mbps', call:'통화·문자 무제한', promo:3300, months:7, normal:48400, usim:6600 },
+  { carrier:'A모바일', name:'A 5G 스페셜 에센셜 125GB+', net:'LGU+', cat:'5Mbps+', data:'125GB · 다 쓰면 5Mbps', call:'통화·문자 무제한', promo:6000, months:7, normal:50200, usim:6600 },
+  { carrier:'아이즈모바일', name:'[L]5G 아이즈팩 150GB+', net:'LGU+', cat:'5Mbps+', data:'150GB · 다 쓰면 5Mbps', call:'통화·문자 무제한', promo:25000, months:24, normal:25000, usim:6600, life:true }
+];
+var PLAN_UI = { q:'', net:'전체', speed:'전체', sort:'y2' };
+
+function normText(s){
+  return String(s == null ? '' : s).toLowerCase().replace(/[\s·\+\-_()\[\]\/,]/g, '');
+}
+function planTotal(p){
+  var rest = Math.max(0, 24 - p.months);
+  return p.promo * p.months + p.normal * rest + p.usim;
+}
+function planY2(p){ return planTotal(p) / 24; }
+
+function planCard(p, idx){
+  var netLabel = p.net === 'LGU+' ? 'LG U+' : p.net;
+  var priceNote = p.life
+    ? '평생 같은 요금'
+    : p.months + '개월 할인 · 이후 ' + won(p.normal) + '원';
+  return '<li class="plan" data-net="' + p.net + '">' +
+    '<div class="plan-top">' +
+      '<div class="plan-who">' +
+        '<div class="plan-carrier"><span class="net" data-net="' + p.net + '">' + netLabel + '</span>' + escHtml(p.carrier) + '</div>' +
+        '<b class="plan-name">' + escHtml(p.name) + '</b>' +
+      '</div>' +
+      '<div class="plan-ym"><span>2년 체감</span><b>' + won(planY2(p)) + '<small>원</small></b></div>' +
+    '</div>' +
+    '<div class="plan-meta"><span class="pchip">' + escHtml(p.data) + '</span><span class="pchip">' + escHtml(p.call) + '</span></div>' +
+    '<div class="plan-price"><b>월 ' + won(p.promo) + '원</b><span>' + priceNote + '</span></div>' +
+    '<div class="plan-foot">' +
+      '<span class="fine2">유심 ' + won(p.usim) + ' · 2년 ' + won(planTotal(p)) + '원</span>' +
+      '<button type="button" class="btn tiny" data-apply="' + idx + '">이 요금제로 계산하기</button>' +
+    '</div>' +
+  '</li>';
+}
+
+function renderPlans(){
+  var listEl = document.getElementById('planList');
+  if(!listEl) return;
+  var q = normText(PLAN_UI.q);
+  var arr = PLANS.map(function(p, i){ return { p:p, i:i }; }).filter(function(o){
+    var p = o.p;
+    if(PLAN_UI.net !== '전체' && p.net !== PLAN_UI.net) return false;
+    if(PLAN_UI.speed !== '전체' && p.cat !== PLAN_UI.speed) return false;
+    if(q){
+      var hay = normText([p.carrier, p.name, p.data, p.call, p.net, p.cat, p.life ? '평생' : p.months + '개월'].join(' '));
+      if(hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+  arr.sort(function(a, b){
+    if(PLAN_UI.sort === 'promo') return (a.p.promo - b.p.promo) || (planY2(a.p) - planY2(b.p));
+    return planY2(a.p) - planY2(b.p);
+  });
+  document.getElementById('planCount').textContent = arr.length;
+  document.getElementById('planSortNote').textContent = PLAN_UI.sort === 'promo' ? '프로모션가 낮은 순' : '2년 체감 월요금 낮은 순';
+  document.getElementById('planEmpty').hidden = arr.length > 0;
+  listEl.innerHTML = arr.map(function(o){ return planCard(o.p, o.i); }).join('');
+}
+
+var toastTimer = null;
+function showToast(msg){
+  var t = document.getElementById('toast');
+  if(!t) return;
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove('on'); }, 2800);
+}
+
+function applyPlan(p){
+  setMoney('newPromo', p.promo);
+  setMoney('newMonths', p.months);
+  setMoney('newNormal', p.normal);
+  setMoney('newUsim', p.usim);
+  setMoney('newShip', 0);
+  setMoney('newGift', 0);
+  $$('[data-preset]').forEach(function(b){ b.setAttribute('aria-pressed', 'false'); });
+  calc();
+  selectTab('compare');
+  showToast(p.carrier + ' ' + p.name + ' — 01 손익 비교에 넣었습니다');
+  var card = document.querySelector('#tab-compare .card.next');
+  if(card){
+    var y = card.getBoundingClientRect().top + (window.pageYOffset || 0) - 58;
+    window.scrollTo({ top: y > 0 ? y : 0, behavior: 'smooth' });
+  }
+}
+
+(function initPlans(){
+  var qEl = document.getElementById('planQ');
+  if(qEl) qEl.addEventListener('input', function(){ PLAN_UI.q = qEl.value; renderPlans(); });
+
+  $$('[data-net-filter]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      PLAN_UI.net = btn.getAttribute('data-net-filter');
+      $$('[data-net-filter]').forEach(function(b){ b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+      renderPlans();
+    });
+  });
+  $$('[data-speed-filter]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      PLAN_UI.speed = btn.getAttribute('data-speed-filter');
+      $$('[data-speed-filter]').forEach(function(b){ b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+      renderPlans();
+    });
+  });
+  $$('[data-sort]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      PLAN_UI.sort = btn.getAttribute('data-sort');
+      $$('[data-sort]').forEach(function(b){ b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+      renderPlans();
+    });
+  });
+
+  var listEl = document.getElementById('planList');
+  if(listEl) listEl.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-apply]');
+    if(!b) return;
+    var p = PLANS[parseInt(b.getAttribute('data-apply'), 10)];
+    if(p) applyPlan(p);
+  });
+
+  var go = document.getElementById('goPlans');
+  if(go) go.addEventListener('click', function(){
+    selectTab('plans');
+    var sec = document.getElementById('tab-plans');
+    if(sec) window.scrollTo({ top: Math.max(0, sec.getBoundingClientRect().top + (window.pageYOffset || 0) - 56), behavior: 'smooth' });
+  });
+})();
+
 /* ================= 모달 ================= */
 function closeModals(){
   $$('.modal.open').forEach(function(m){ m.classList.remove('open'); });
@@ -1442,6 +1723,7 @@ document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeMo
 /* ================= 시작 ================= */
 calc();
 renderLines();
+renderPlans();
 })();
 </script>
 </body>
