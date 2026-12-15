@@ -1386,7 +1386,7 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
       var done = false;
       var timer = setTimeout(function(){
         if (!done){ done = true; rej(new Error("timeout")); }
-      }, 15000);
+      }, 9000);
       s.onload = function(){ if (!done){ done = true; clearTimeout(timer); res(); } };
       s.onerror = function(){
         if (done) return;
@@ -1459,7 +1459,7 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
       } catch (err){
         setProg(false);
         imgItems.forEach(function(it){ setThumbStatus(it.id, "err", "직접 입력 필요"); });
-        $("ocrHint").innerHTML = "<b>이 화면에서는 글자 인식을 쓸 수 없습니다.</b> 카드사 앱에서 사용내역을 복사해 위 칸에 붙여넣거나, 아래에서 직접 입력해 주세요. (웹 주소로 열면 이미지 인식이 그대로 동작합니다.)";
+        $("ocrHint").innerHTML = "<b>이 화면에서는 글자 인식을 쓸 수 없습니다.</b> 카드사 앱에서 사용내역을 복사해 위 칸에 붙여넣거나, 아래에서 직접 입력해 주세요. 이미지 인식은 <a href=\"https://jm198875-veggie.github.io/spend/\" target=\"_blank\" rel=\"noopener noreferrer\">웹에서 열기</a>에서 그대로 동작합니다.";
         toast("이미지 인식 엔진을 불러오지 못했습니다");
         ocrBusy = false;
         return;
@@ -1565,9 +1565,11 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
   }
 
   function copyText(text){
-    if (navigator.clipboard && navigator.clipboard.writeText){
-      return navigator.clipboard.writeText(text).then(function(){ return true; }).catch(function(){ return false; });
-    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        return navigator.clipboard.writeText(text).then(function(){ return true; }).catch(function(){ return false; });
+      }
+    } catch (e) {}
     return Promise.resolve(false);
   }
 
