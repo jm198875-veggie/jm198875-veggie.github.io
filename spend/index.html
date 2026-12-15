@@ -932,10 +932,11 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
       var date = "";
       if (d){ date = d.date; working = working.replace(d.token, " "); }
       working = working.replace(amt.token, " ");
-      working = working.replace(TIME_RE, " ").replace(LONGNUM_RE, " ").replace(CARD_RE, " ").replace(TAIL_RE, " ");
+      working = working.replace(TIME_RE, " ").replace(LONGNUM_RE, " ").replace(CARD_RE, " ")
+        .replace(/\(\s*\d{2,4}\s*\)/g, " ").replace(TAIL_RE, " ");
       var merchant = working
         .replace(/[|｜\t·•:;,.\-–—]+$/g, "")
-        .replace(/^[|｜·•:;,\-–—\s]+/g, "")
+        .replace(/^[|｜·•:;,()\[\]{}\-–—\s]+/g, "")
         .replace(/\s+/g, " ")
         .trim();
       merchant = normalizeMerchant(merchant);
