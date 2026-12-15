@@ -203,7 +203,7 @@ a{color:var(--brand)}
 .lcd-sub{position:relative;font-size:11.5px;color:var(--panel-dim);margin-top:7px;line-height:1.55}
 .chart{position:relative;margin:14px -4px 4px}
 .chart svg{display:block;width:100%;height:auto}
-.chart-cap{font-size:10.5px;color:var(--panel-dim);text-align:right;margin-top:4px;opacity:.8}
+.chart-cap{font-size:10.5px;color:var(--panel-dim);text-align:right;margin-top:7px;opacity:.8}
 
 /* ---------- 지표 카드 ---------- */
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
@@ -528,7 +528,7 @@ a{color:var(--brand)}
         <p class="lcd-sub" id="savingSub">2년 총비용 차이 · 위약금 0원 반영</p>
         <div class="chart">
           <svg id="chart" viewBox="0 0 320 104" role="img" aria-label="24개월 누적 절약액 그래프"></svg>
-          <p class="chart-cap">24개월 누적 차액 (위로 갈수록 이득)</p>
+          <p class="chart-cap">1개월 → 24개월 누적 차액 · 위로 갈수록 이득</p>
         </div>
       </div>
 
@@ -1032,8 +1032,6 @@ function drawChart(series, even){
     o += '<circle cx="' + ex + '" cy="' + y(0).toFixed(1) + '" r="2.2" fill="#D8FB4F"/>';
   }
   o += '<circle cx="' + x(series.length - 1).toFixed(1) + '" cy="' + y(last).toFixed(1) + '" r="3" fill="#D8FB4F"/>';
-  o += '<text x="' + (W - P) + '" y="' + (H - 2) + '" text-anchor="end" fill="#9AA4B5" font-size="7" font-family="ui-monospace,monospace">24개월</text>';
-  o += '<text x="' + P + '" y="' + (H - 2) + '" fill="#9AA4B5" font-size="7" font-family="ui-monospace,monospace">1개월</text>';
   svg.innerHTML = o;
 }
 
