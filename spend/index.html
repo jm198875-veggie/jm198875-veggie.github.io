@@ -409,7 +409,7 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
       <div class="pt"><span id="ocrLabel">글자 읽는 중…</span><span id="ocrPct">0%</span></div>
       <div class="pb"><i id="ocrBar"></i></div>
     </div>
-    <p class="hint" id="ocrHint">처음 한 번은 인식 엔진(약 15MB)을 내려받느라 20~40초 걸릴 수 있습니다. 읽어낸 글자는 아래 목록에서 바로 고칠 수 있습니다.</p>
+    <p class="hint" id="ocrHint">처음 한 번은 인식 엔진(약 8MB)을 내려받느라 10~30초 걸릴 수 있습니다. 읽어낸 글자는 아래 목록에서 바로 고칠 수 있습니다.</p>
 
     <div style="margin-top:16px">
       <label class="field" style="margin-bottom:8px">
@@ -1453,7 +1453,7 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
     var totalNew = 0, okCount = 0, failCount = 0;
     try {
       setProg(true, "인식 엔진 준비 중…", 1);
-      $("ocrHint").textContent = "처음 한 번은 인식 엔진(약 15MB)을 내려받느라 20~40초 걸릴 수 있습니다.";
+      $("ocrHint").textContent = "처음 한 번은 인식 엔진(약 8MB)을 내려받느라 10~30초 걸릴 수 있습니다.";
       var worker;
       try {
         worker = await ensureWorker();
