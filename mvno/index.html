@@ -377,10 +377,9 @@ a{color:var(--brand)}
 .searchbar input::placeholder{font-weight:500;font-size:12.5px;color:var(--ink-3)}
 .searchbar input:focus{outline:2px solid var(--brand);outline-offset:1px;border-color:transparent;background:var(--card)}
 .filters{margin-top:10px}
-.filters .grp{display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;padding:1px 0 6px}
-.filters .grp::-webkit-scrollbar{display:none}
+.filters .grp{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:1px 0 6px}
 .filters .lb{
-  flex:none;width:24px;font-family:var(--mono);font-size:9.5px;font-weight:800;
+  flex:none;min-width:24px;margin-right:1px;font-family:var(--mono);font-size:9.5px;font-weight:800;
   letter-spacing:.04em;color:var(--ink-3);
 }
 .filters .chip{padding:6px 11px;font-size:11.5px}
