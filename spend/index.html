@@ -208,6 +208,27 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
 .sec-h .n{font-family:var(--mono);font-size:10px;background:var(--accent-soft);color:var(--accent-2);border-radius:6px;padding:3px 6px}
 .sec-h::after{content:"";flex:1;height:1px;background:var(--line)}
 
+/* ---------- 확인 필요(기타) 직접 분류 ---------- */
+.review{border-color:color-mix(in srgb, var(--warn) 30%, var(--line));background:linear-gradient(180deg, var(--warn-soft), var(--card) 72%)}
+.rv-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rv-badge{width:30px;height:30px;border-radius:10px;background:var(--warn);color:#fff;display:grid;place-items:center;font-weight:900;font-size:15px;flex:none}
+.rv-title{flex:1;min-width:150px}
+.rv-title b{display:block;font-size:13.5px;font-weight:800;line-height:1.35}
+.rv-title b span{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.rv-title small{display:block;font-size:11px;color:var(--ink-2);line-height:1.45;margin-top:2px}
+.rv-list{margin-top:12px;display:grid;gap:9px}
+.rv-item{border:1px solid var(--line);border-radius:12px;padding:10px 11px;background:var(--card)}
+.rv-info{display:flex;align-items:baseline;gap:8px;min-width:0}
+.rv-info .rv-m{font-size:13px;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rv-info .rv-meta{margin-left:auto;font-family:var(--mono);font-size:11.5px;font-weight:700;color:var(--ink-3);white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.rv-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line-2);background:var(--paper);border-radius:999px;padding:6px 10px;font-size:11px;font-weight:700;color:var(--ink-2);cursor:pointer;line-height:1.2;transition:border-color .15s,background .15s,color .15s}
+.chip::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--c, var(--ink-3));display:block;flex:none}
+.chip:hover,.chip:focus-visible{border-color:var(--accent);color:var(--accent-2);background:var(--accent-soft)}
+.chip:active{transform:scale(.97)}
+.rv-foot{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11px;color:var(--ink-3);line-height:1.45}
+.rv-foot .linkbtn{margin-left:auto;flex:none;border:0;background:none;padding:0;font-size:11px;font-weight:700;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
 /* ---------- 카테고리 막대 ---------- */
 .cats{display:grid;gap:10px}
 .cat-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 9px;align-items:center;font-size:12px}
@@ -378,7 +399,7 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
 
   <div class="safe">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
-    <p><b>업로드한 카드 내역 이미지와 금액은 외부 서버에 저장되지 않고 브라우저 안에서만 분석됩니다.</b> 글자 인식(OCR)은 오픈소스 엔진(tesseract.js)을 내려받아 이 기기에서 직접 돌립니다. 정리한 내역은 이 브라우저 저장소에만 남고, [전체 지우기]로 언제든 지울 수 있습니다.</p>
+    <p><b>업로드한 카드 내역 이미지와 금액은 외부 서버에 저장되지 않고 브라우저 안에서만 분석됩니다.</b> 글자 인식(OCR)은 오픈소스 엔진(tesseract.js)을 내려받아 이 기기에서 직접 돌립니다. 정리한 내역과 직접 정한 가맹점 분류는 이 브라우저 저장소에만 남고, [전체 지우기]나 ‘기억한 분류 지우기’로 언제든 지울 수 있습니다.</p>
   </div>
 
   <!-- ========== ① 내역 가져오기 ========== -->
@@ -455,6 +476,23 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
     <div class="bar-legend" aria-hidden="true">
       <span><b style="background:#3FBF95"></b>고정·구독</span>
       <span><b style="background:#4E7FB8"></b>변동 지출</span>
+    </div>
+  </section>
+
+  <!-- ========== 확인 필요(기타) ========== -->
+  <section class="card review" id="reviewBox" hidden>
+    <div class="rv-head">
+      <span class="rv-badge" aria-hidden="true">?</span>
+      <div class="rv-title">
+        <b>확인 필요한 내역 <span id="reviewCount">0</span>건</b>
+        <small>‘기타’로 남은 지출입니다. 한 번 누르면 바로 분류하고, 같은 가맹점은 다음 내역에도 기억합니다.</small>
+      </div>
+      <button class="btn sm solid" type="button" id="btn-review-toggle" aria-expanded="false" aria-controls="reviewList">직접 분류하기</button>
+    </div>
+    <div class="rv-list" id="reviewList" hidden></div>
+    <div class="rv-foot" id="reviewFoot">
+      <span id="reviewLearned"></span>
+      <button class="linkbtn" type="button" id="btn-rules-reset" hidden>기억한 분류 지우기</button>
     </div>
   </section>
 
@@ -556,6 +594,7 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
         <div>· 절약 가능 월 금액 = 항목별 (그 카테고리 지출 × 조절 비율)의 합, 연간 = ×12.</div>
         <div>· 통신비 전환 기본값은 알뜰폰 월 15,000원 요금제 가정입니다(실제 요금제에 따라 다름).</div>
         <div>· 통신비 안에 통신요금·자동이체 표기가 없는 통신사 결제(소액결제·콘텐츠 의심)는 알뜰폰 전환 절약 계산에서 뺍니다.</div>
+        <div>· ‘기타’로 남은 가맹점은 확인 배너에서 한 번 눌러 분류할 수 있고, 직접 정한 분류는 이 브라우저에만 기억되어 다음 내역에도 적용됩니다.</div>
         <div>· 구독 권장 비율은 구독 건수 3건 이상이면 40%, 그 미만이면 30%입니다.</div>
         <div>· 세금·수수료·현금 지출은 반영하지 않습니다. 카드 승인 내역만 집계합니다.</div>
       </div>
@@ -832,6 +871,28 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
 
   var LS_ROWS = "spend.rows.v1";
   var LS_SIM  = "spend.sim.v1";
+  var LS_RULES = "spend.rules.v1";  // 사용자가 직접 정한 가맹점→카테고리 (이 브라우저에만 저장)
+  var learned = {};                    // { 가맹점키: 카테고리 }
+
+  function merchantKey(s){ return normalizeMerchant(s).toLowerCase().replace(/\s+/g, ""); }
+  function loadRules(){
+    learned = {};
+    try {
+      var r = JSON.parse(localStorage.getItem(LS_RULES) || "{}");
+      if (r && typeof r === "object"){
+        Object.keys(r).forEach(function(k){ if (k && CATS[r[k]]) learned[k] = r[k]; });
+      }
+    } catch (e) { learned = {}; }
+  }
+  function saveRules(){
+    try { localStorage.setItem(LS_RULES, JSON.stringify(learned)); } catch (e) {}
+  }
+  function learnMerchant(merchant, cat){
+    var key = merchantKey(merchant);
+    if (!key || !CATS[cat]) return;
+    learned[key] = cat;
+    saveRules();
+  }
   var OCR_LIB = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
 
   /* =========================================================
@@ -875,6 +936,7 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
   function classify(merchant){
     var m = normalizeMerchant(merchant).toLowerCase().replace(/\s+/g, "");
     if (!m) return "etc";
+    if (learned[m]) return learned[m];   // 내가 직접 지정한 분류가 사전보다 우선한다
     var best = null, bestScore = 0;
     for (var i = 0; i < KW.length; i++){
       var k = KW[i].k;
@@ -1137,10 +1199,54 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
     var sims = buildSims(ag);
     lastSims = sims;
     renderKpi(ag, sims);
+    renderReview(ag);
     renderCats(ag);
     renderDiag(ag);
     renderSims(ag, sims);
     renderRows(ag);
+  }
+
+  var reviewOpen = false;
+  function renderReview(ag){
+    var box = $("reviewBox"), list = $("reviewList");
+    if (!box || !list) return;
+    var etcRows = state.rows.filter(function(r){ return r.cat === "etc" && learned[merchantKey(r.merchant)] !== "etc"; });
+    var btn = $("btn-review-toggle");
+    if (!etcRows.length){
+      box.hidden = true; list.hidden = true; list.innerHTML = "";
+      reviewOpen = false; btn.textContent = "직접 분류하기"; btn.setAttribute("aria-expanded", "false");
+      return;
+    }
+    box.hidden = false;
+    $("reviewCount").textContent = etcRows.length;
+    list.hidden = !reviewOpen;
+    btn.textContent = reviewOpen ? "분류 접기" : "직접 분류하기";
+    btn.setAttribute("aria-expanded", reviewOpen ? "true" : "false");
+    var chipCats = CAT_ORDER.filter(function(c){ return c !== "etc"; });
+    list.innerHTML = etcRows.map(function(r){
+      return '<div class="rv-item" data-row="' + r.id + '">' +
+        '<div class="rv-info"><b class="rv-m">' + esc(r.merchant) + '</b>' +
+          '<span class="rv-meta">' + (r.date ? esc(r.date) + ' · ' : '') + won(r.amount) + '</span></div>' +
+        '<div class="rv-chips" role="group" aria-label="카테고리 선택">' +
+          chipCats.map(function(c){
+            return '<button type="button" class="chip" data-row="' + r.id + '" data-cat="' + c + '" style="--c:' + CATS[c].color + '">' + esc(CATS[c].label) + '</button>';
+          }).join("") +
+        '</div>' +
+      '</div>';
+    }).join("");
+    var learnedN = Object.keys(learned).length;
+    $("reviewLearned").textContent = learnedN ? ("직접 정한 분류 " + learnedN + "개를 이 브라우저에 기억 중") : "직접 정한 분류는 이 브라우저에만 저장됩니다";
+    $("btn-rules-reset").hidden = learnedN === 0;
+  }
+
+  function applyManualCategory(item, cat){
+    if (!item || !CATS[cat]) return;
+    var key = merchantKey(item.merchant);
+    learnMerchant(item.merchant, cat);
+    state.rows.forEach(function(r){ if (r.id === item.id || merchantKey(r.merchant) === key) r.cat = cat; });
+    saveRows();
+    renderAll();
+    toast("‘" + item.merchant + "’ → " + CATS[cat].label + " · 다음 내역에도 적용합니다");
   }
 
   function renderKpi(ag, sims){
@@ -1780,6 +1886,7 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
       var sims = buildSims(ag);
       lastSims = sims;
       renderKpi(ag, sims);
+      renderReview(ag);
       renderCats(ag);
       renderDiag(ag);
       renderSims(ag, sims);
@@ -1794,9 +1901,36 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
       if (!item) return;
       if (e.target.tagName === "SELECT"){
         item.cat = e.target.value;
+        learnMerchant(item.merchant, item.cat);
+        var sk = merchantKey(item.merchant);
+        state.rows.forEach(function(r){ if (r !== item && merchantKey(r.merchant) === sk) r.cat = item.cat; });
         saveRows();
         renderAll();
+        toast("‘" + item.merchant + "’ → " + CATS[item.cat].label + " · 다음 내역에도 적용합니다");
       }
+    });
+
+    // 확인 필요(기타) 배너 · 직접 분류 칩
+    $("btn-review-toggle").addEventListener("click", function(){
+      reviewOpen = !reviewOpen;
+      renderReview(aggregate());
+      if (reviewOpen){
+        var box = $("reviewBox");
+        if (box && box.scrollIntoView) box.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+    $("reviewList").addEventListener("click", function(e){
+      var chip = e.target.closest(".chip[data-cat]");
+      if (!chip) return;
+      var id = chip.getAttribute("data-row");
+      var item = state.rows.filter(function(r){ return r.id === id; })[0];
+      applyManualCategory(item, chip.getAttribute("data-cat"));
+    });
+    $("btn-rules-reset").addEventListener("click", function(){
+      learned = {};
+      saveRules();
+      renderAll();
+      toast("기억한 가맹점 분류를 지웠습니다");
     });
     rowsBox.addEventListener("click", function(e){
       var b = e.target.closest(".del");
@@ -1876,6 +2010,7 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
     });
 
     // 시작
+    loadRules();
     loadState();
     renderAll();
   }
