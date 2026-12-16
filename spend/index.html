@@ -538,6 +538,7 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
       <div class="body">
         <p>데이터를 많이 쓰지 않는다면 알뜰폰 3~5Mbps 요금제가 월 1만~2만원대입니다. SKT·KT·LGU+에서 월 5만원 안팎을 내고 있다면 <strong>같은 번호로 월 3만원 이상</strong> 아낄 수 있습니다.</p>
         <p>다만 위약금·남은 할부·프로모션 종료일을 확인해야 손해가 없습니다. 갈아타기 손익은 <a href="https://jm198875-veggie.github.io/mvno/" target="_blank" rel="noopener noreferrer">알뜰폰 갈아타기 계산기</a>에서 12·24개월 총비용으로 비교해 보세요.</p>
+        <p>통신사 앱에서 결제한 <strong>앱·콘텐츠 소액결제</strong>는 카드 내역에 통신사 이름으로 찍혀 통신비처럼 보일 수 있습니다. 금액 옆에 요금·자동이체 표기가 없으면 통신사 앱의 소액결제 내역을 먼저 확인하세요.</p>
       </div>
     </details>
     <details class="faq">
@@ -550,10 +551,11 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
     <details class="basis" style="margin-top:14px">
       <summary>분류·절약 계산 기준</summary>
       <div class="body">
-        <div>· 가맹점 이름의 키워드를 <b>가장 길게 일치</b>하는 카테고리로 분류합니다(예: ‘쿠팡이츠’는 배달, ‘쿠팡’은 쇼핑).</div>
+        <div>· 가맹점 이름의 키워드를 <b>가장 길게 일치</b>하는 카테고리로 분류합니다(예: ‘쿠팡이츠’는 배달, ‘쿠팡’은 쇼핑). ‘커피·카페’가 이름에 있으면 ‘편의점’이 붙어도 카페·간식으로 봅니다.</div>
         <div>· 고정·구독 비중 = (구독·OTT + 통신비 + 고정·공과금) ÷ 총 지출.</div>
         <div>· 절약 가능 월 금액 = 항목별 (그 카테고리 지출 × 조절 비율)의 합, 연간 = ×12.</div>
         <div>· 통신비 전환 기본값은 알뜰폰 월 15,000원 요금제 가정입니다(실제 요금제에 따라 다름).</div>
+        <div>· 통신비 안에 통신요금·자동이체 표기가 없는 통신사 결제(소액결제·콘텐츠 의심)는 알뜰폰 전환 절약 계산에서 뺍니다.</div>
         <div>· 구독 권장 비율은 구독 건수 3건 이상이면 40%, 그 미만이면 30%입니다.</div>
         <div>· 세금·수수료·현금 지출은 반영하지 않습니다. 카드 승인 내역만 집계합니다.</div>
       </div>
@@ -717,7 +719,8 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
   };
   var CAT_ORDER = ["delivery","cafe","subscribe","telecom","shopping","mart","transport","health","fixedcost","edu","culture","etc"];
 
-  // 가맹점 키워드 사전 (공백 제거·소문자로 비교, 가장 긴 키워드 우선)
+  // 가맹점 키워드 사전 (공백 제거·소문자로 비교. 점수 = 우선순위×100 + 키워드 길이, 동점이면 앞선 규칙)
+  // 세 번째 값은 우선순위다(기본 0). '커피·카페'처럼 짧지만 분명한 업종은 편의점·마트의 '편의점'보다 우선한다.
   var KW = [
     // 배달·외식
     ["delivery","배달의민족"],["delivery","배민"],["delivery","쿠팡이츠"],["delivery","요기요"],["delivery","땡겨요"],
@@ -732,18 +735,20 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
     ["delivery","횟집"],["delivery","쌀국수"],["delivery","마라탕"],["delivery","양꼬치"],["delivery","떡볶이"],
     ["delivery","김밥"],["delivery","분식"],["delivery","식당"],["delivery","뷔페"],["delivery","샐러드"],
     ["delivery","포케"],["delivery","푸드코트"],["delivery","한식"],["delivery","중식"],["delivery","일식"],
+    ["delivery","호프"],["delivery","해장국"],["delivery","수육"],["delivery","탕수육"],["delivery","우동"],
+    ["delivery","감자탕"],["delivery","배달"],
     // 카페·간식
     ["cafe","스타벅스"],["cafe","메가커피"],["cafe","메가엠지씨"],["cafe","컴포즈커피"],["cafe","컴포즈"],
     ["cafe","이디야"],["cafe","투썸플레이스"],["cafe","투썸"],["cafe","파리바게뜨"],["cafe","뚜레쥬르"],
     ["cafe","던킨"],["cafe","배스킨라빈스"],["cafe","베스킨"],["cafe","크리스피크림"],["cafe","노티드"],
     ["cafe","빽다방"],["cafe","폴바셋"],["cafe","할리스"],["cafe","엔제리너스"],["cafe","카페베네"],
     ["cafe","설빙"],["cafe","공차"],["cafe","요거프레소"],["cafe","요거트"],["cafe","쥬씨"],["cafe","더벤티"],
-    ["cafe","커피"],["cafe","카페"],["cafe","디저트"],["cafe","베이커리"],["cafe","빵집"],["cafe","아이스크림"],
+    ["cafe","커피",1],["cafe","카페",1],["cafe","디저트"],["cafe","베이커리"],["cafe","빵집"],["cafe","아이스크림"],
     ["cafe","주스"],["cafe","스무디"],
     // 구독·OTT
     ["subscribe","넷플릭스"],["subscribe","유튜브프리미엄"],["subscribe","유튜브뮤직"],["subscribe","유튜브"],
     ["subscribe","웨이브"],["subscribe","티빙"],["subscribe","왓챠"],["subscribe","디즈니"],["subscribe","쿠팡와우"],
-    ["subscribe","멜론"],["subscribe","지니뮤직"],["subscribe","지니"],["subscribe","플로"],["subscribe","벅스"],
+    ["subscribe","멜론"],["subscribe","지니뮤직"],["subscribe","genie"],["subscribe","플로"],["subscribe","벅스"],
     ["subscribe","스포티파이"],["subscribe","애플뮤직"],["subscribe","애플원"],["subscribe","구글원"],
     ["subscribe","네이버플러스"],["subscribe","네이버멤버십"],["subscribe","어도비"],["subscribe","마이크로소프트365"],
     ["subscribe","ms365"],["subscribe","챗지피티"],["subscribe","챗gpt"],["subscribe","오픈ai"],["subscribe","노션"],
@@ -756,8 +761,10 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
     ["telecom","스마텔"],["telecom","프리텔레콤"],["telecom","아이즈모바일"],["telecom","이야기모바일"],["telecom","웰모바일"],
     ["telecom","조이텔"],["telecom","에넥스텔레콤"],["telecom","통신요금"],["telecom","통신비"],["telecom","휴대폰요금"],
     ["telecom","인터넷요금"],["telecom","kt"],["telecom","u+"],
+    ["telecom","엘지유플러스"],["telecom","요금자동이체"],["telecom","휴대전화"],["telecom","핸드폰요금"],
     // 쇼핑·생활
     ["shopping","네이버쇼핑"],["shopping","스마트스토어"],["shopping","네이버페이"],["shopping","올리브영"],["shopping","다이소"],
+    ["shopping","아성다이소"],["shopping","네이버"],["shopping","알리익스프레스"],["shopping","알리페이"],["shopping","aliexpress"],["shopping","알리"],
     ["shopping","무신사"],["shopping","지그재그"],["shopping","에이블리"],["shopping","브랜디"],["shopping","11번가"],
     ["shopping","11st"],["shopping","g마켓"],["shopping","지마켓"],["shopping","옥션"],["shopping","위메프"],
     ["shopping","티몬"],["shopping","롯데온"],["shopping","쓱닷컴"],["shopping","ssg"],["shopping","이케아"],
@@ -781,6 +788,8 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
     ["transport","우버"],["transport","타다"],["transport","따릉이"],["transport","킥보드"],["transport","씽씽"],
     ["transport","지쿠터"],["transport","지하철"],["transport","버스"],["transport","카센터"],["transport","엔진오일"],
     ["transport","타이어"],["transport","세차"],["transport","정비"],
+    ["transport","전기차충전"],["transport","전기차"],["transport","브라이트에너지"],["transport","브라이튼에너지"],
+    ["transport","플러그링크"],["transport","환경부충전"],["transport","환경부"],["transport","휴게소"],["transport","바이크"],
     // 의료·건강
     ["health","병원"],["health","의원"],["health","약국"],["health","치과"],["health","한의원"],["health","한의"],
     ["health","클리닉"],["health","건강검진"],["health","검진센터"],["health","필라테스"],["health","요가"],
@@ -790,7 +799,8 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
     // 고정·공과금
     ["fixedcost","삼성생명"],["fixedcost","한화생명"],["fixedcost","교보생명"],["fixedcost","동양생명"],["fixedcost","메리츠"],
     ["fixedcost","db손해보험"],["fixedcost","현대해상"],["fixedcost","kb손해보험"],["fixedcost","삼성화재"],["fixedcost","보험"],
-    ["fixedcost","아파트관리"],["fixedcost","관리비"],["fixedcost","도시가스"],["fixedcost","가스요금"],["fixedcost","한국전력"],
+    ["fixedcost","아파트관리"],["fixedcost","아파트관리비"],["fixedcost","관리비"],["fixedcost","도시가스"],["fixedcost","가스요금"],["fixedcost","가스공사"],["fixedcost","가스"],["fixedcost","한국전력"],
+    ["fixedcost","라이프케어"],
     ["fixedcost","전기요금"],["fixedcost","수도요금"],["fixedcost","상수도"],["fixedcost","지방세"],["fixedcost","재산세"],
     ["fixedcost","자동차세"],["fixedcost","주민세"],["fixedcost","건강보험"],["fixedcost","국민연금"],["fixedcost","방송수신료"],
     ["fixedcost","렌탈"],["fixedcost","정수기"],["fixedcost","코웨이"],["fixedcost","sk매직"],["fixedcost","월세"],
@@ -805,7 +815,7 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
     ["culture","예매"],["culture","interpark"],["culture","인터파크"],["culture","멜론티켓"],["culture","볼링"],
     ["culture","pc방"],["culture","노래방"],["culture","숙박"],["culture","호텔"],["culture","캠핑"],
     ["culture","낚시"],["culture","도서"],["culture","서점"]
-  ].map(function(p){ return { c:p[0], k:p[1].replace(/\s+/g,"").toLowerCase() }; });
+  ].map(function(p){ return { c:p[0], k:p[1].replace(/\s+/g,"").toLowerCase(), p:p[2] || 0 }; });
 
   // OCR 오인식 보정 (흔한 글자 혼동)
   var OCR_FIX = [
@@ -816,7 +826,8 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
     [/(^|\s)1마트/g, "$1이마트"],
     [/5K에너지/g, "SK에너지"],
     [/5KT/g, "SKT"],
-    [/넷플릭스|넷플 릭스/g, "넷플릭스"]
+    [/넷플릭스|넷플 릭스/g, "넷플릭스"],
+    [/육개소/g, "휴게소"]
   ];
 
   var LS_ROWS = "spend.rows.v1";
@@ -864,11 +875,12 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
   function classify(merchant){
     var m = normalizeMerchant(merchant).toLowerCase().replace(/\s+/g, "");
     if (!m) return "etc";
-    var best = null, bestLen = 0;
+    var best = null, bestScore = 0;
     for (var i = 0; i < KW.length; i++){
       var k = KW[i].k;
-      if (k && m.indexOf(k) !== -1 && k.length > bestLen){
-        best = KW[i].c; bestLen = k.length;
+      if (k && m.indexOf(k) !== -1){
+        var score = KW[i].p * 100 + k.length;
+        if (score > bestScore){ best = KW[i].c; bestScore = score; }
       }
     }
     return best || "etc";
@@ -988,6 +1000,8 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
   /* =========================================================
      4. 집계
      ========================================================= */
+  // 통신사 이름으로 찍혀도 요금·자동이체 표기가 없는 결제는 소액결제·콘텐츠일 수 있다
+  var PHONE_BILL_RE = /(통신요금|요금|자동이체|인터넷|iptv|알뜰폰|휴대폰|휴대전화|핸드폰|통신비)/;
   function aggregate(){
     var total = 0, byCat = {}, cnt = {};
     CAT_ORDER.forEach(function(c){ byCat[c] = 0; cnt[c] = 0; });
@@ -1000,8 +1014,19 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
       repeat[key] = (repeat[key] || 0) + 1;
     });
     var fixed = (byCat.subscribe || 0) + (byCat.telecom || 0) + (byCat.fixedcost || 0);
+    // 통신비를 실제 요금 표기 건과 소액결제·콘텐츠 의심 건으로 나눈다(요금 표기 건이 함께 있을 때만)
+    var telBill = 0, telBillN = 0, telOther = 0, telOtherN = 0, telOtherFirst = "";
+    state.rows.forEach(function(r){
+      if (r.cat !== "telecom") return;
+      if (PHONE_BILL_RE.test(normalizeMerchant(r.merchant))){ telBill += r.amount; telBillN++; }
+      else { telOther += r.amount; telOtherN++; if (!telOtherFirst) telOtherFirst = r.merchant; }
+    });
+    if (!(telBillN > 0 && telOtherN > 0)){
+      telBill = byCat.telecom || 0; telOther = 0; telOtherN = 0; telOtherFirst = "";
+    }
     return { total: total, byCat: byCat, cnt: cnt, fixed: fixed, repeat: repeat,
-             fixedRatio: total > 0 ? fixed / total : 0 };
+             fixedRatio: total > 0 ? fixed / total : 0,
+             telBill: telBill, telOther: telOther, telOtherN: telOtherN, telOtherFirst: telOtherFirst };
   }
 
   function monthLabel(){
@@ -1040,7 +1065,7 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
         note: "구독 " + subN + "건 · 월 " + won(sub) + " (안 보는 것 1~2개 해지)"
       });
     }
-    var tel = ag.byCat.telecom || 0;
+    var tel = ag.telBill || 0;
     if (tel > 15000){
       items.push({
         id: "tel", label: "통신비 알뜰폰 전환", base: tel - 15000, sum: false, def: 100,
@@ -1187,12 +1212,16 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
         b: "지출의 " + pct(ag.total ? sub / ag.total : 0, 1) + " 수준입니다. 이 정도면 과하지 않습니다." });
     }
 
-    var tel = ag.byCat.telecom || 0;
+    var tel = ag.telBill || 0;
     if (tel > 35000){
       d.push({ k: "hot", t: "통신비 월 " + won(tel) + " — 알뜰폰이면 절반 이하",
         b: "같은 번호로 알뜰폰 15,000원 요금제로 옮기면 월 " + won(tel - 15000) + " · 연 " +
            won((tel - 15000) * 12) + " 차이입니다. 위약금·남은 할부를 먼저 확인하세요.",
         href: "https://jm198875-veggie.github.io/mvno/", htext: "갈아타기 손익 계산해 보기 →" });
+    }
+    if (ag.telOtherN > 0){
+      d.push({ k: "tip", t: "통신비 중 " + won(ag.telOther) + "은 소액결제·콘텐츠 의심",
+        b: "‘" + ag.telOtherFirst + "’ 등 요금·자동이체 표기가 없는 통신사 결제 " + ag.telOtherN + "건입니다. 휴대폰 소액결제(앱·콘텐츠)라면 알뜰폰 전환으로 줄지 않으니 통신사 앱의 소액결제 내역을 확인하세요." });
     }
 
     var cafe = ag.byCat.cafe || 0, cafeN = ag.cnt.cafe || 0;
