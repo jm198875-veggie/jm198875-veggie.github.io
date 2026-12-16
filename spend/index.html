@@ -430,7 +430,7 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
       <div class="pt"><span id="ocrLabel">글자 읽는 중…</span><span id="ocrPct">0%</span></div>
       <div class="pb"><i id="ocrBar"></i></div>
     </div>
-    <p class="hint" id="ocrHint">처음 한 번은 인식 엔진(약 8MB)을 내려받느라 10~30초 걸릴 수 있습니다. 읽어낸 글자는 아래 목록에서 바로 고칠 수 있습니다.</p>
+    <p class="hint" id="ocrHint">처음 한 번은 인식 엔진(약 8MB)을 내려받느라 10~30초 걸릴 수 있습니다. 세로로 긴 명세서 캡처는 조각으로 나눠 더 정확하게 읽습니다. 읽어낸 글자는 아래 목록에서 바로 고칠 수 있습니다.</p>
 
     <div style="margin-top:16px">
       <label class="field" style="margin-bottom:8px">
@@ -991,7 +991,8 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
   var TIME_RE = /\d{1,2}:\d{2}(:\d{2})?/g;
   var LONGNUM_RE = /\b\d{7,}\b/g;
 
-  function parseStatement(text){
+  function parseStatement(text, opts){
+    if (opts && opts.ocr) return parseStatementOCR(text, opts);
     var rows = [], ignored = 0, refunds = 0;
     var lines = String(text || "").split(/\r?\n/);
     lines.forEach(function(raw){
@@ -1021,6 +1022,296 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
       rows.push({ date: date, merchant: merchant, amount: amt.amount, cat: classify(merchant) });
     });
     return { rows: rows, ignored: ignored, refunds: refunds };
+  }
+
+  /* =========================================================
+     2-b. 명세서 표 OCR 파싱 (긴 캡처 분할·업스케일 대응)
+     ========================================================= */
+  var OCR_STOP_RE = /(이용대금명세서|카드이용내역|상세내역|총\s*결제금액|결제금액|청구합계|소계|합계|할부가격|할부원금|수수료|카드의정석|이달의\s*혜택|포인트|꿀머니|납부하실|결제\s*후|잔액|이용한도|전월미결제|단기카드대출|장기카드대출|이용일자|이용가맹점|할부기간|회차|청구금액|이용금액|결제일|출금예정일|결제계좌|카드\s*브랜드|보이스피싱|고객서비스센터|이용기간|작성일|상담|신고|무관|우리카드|발신전용|명세서|문의|연락|유의|바랍니다|카드배송|설명|약관|기준일)/;
+
+  function ocrIsSummary(s){
+    return OCR_STOP_RE.test(s) || /^(총|합계|소계|누계|청구|결제예정|이용금액|할부가격|카드의정석)/.test(s);
+  }
+
+  // OCR이 "24 279" · "43. 922"처럼 끊어 읽은 금액 토큰을 다시 합친다.
+  // 표의 열 구분은 보통 공백이 2칸 이상이라 한 칸짜리 공백/점만 잇는다.
+  function normalizeOcrNums(line){
+    var s = line;
+    for (var k = 0; k < 4; k++){
+      var prev = s;
+      s = s.replace(/(^|[^\d])(\d{1,3}) (\d{3})(?!\d)/g, "$1$2$3");
+      s = s.replace(/(^|[^\d])(\d{1,3})\.\s?(\d{3})(?!\d)/g, "$1$2$3");
+      if (s === prev) break;
+    }
+    return s;
+  }
+
+  function ocrNumVal(tok){
+    var t = String(tok || "").replace(/[,\.]/g, "").replace(/원/g, "");
+    if (!/^\d+$/.test(t)) return null;
+    return parseInt(t, 10);
+  }
+
+  function ocrIsNumToken(tk){
+    var c = String(tk || "").replace(/^[|｜\[\]\(\)\{\}",;:'\-–—]+/, "").replace(/[|｜\[\]\(\)\{\}",;:'\-–—]+$/, "");
+    if (!c) return false;
+    var hadWon = /원$/.test(c);
+    if (hadWon) c = c.slice(0, -1);
+    if (!/^(\d{1,3}(,\d{3})+|\d+)$/.test(c)) return false;
+    return c.replace(/,/g, "").length >= 2 || c.indexOf(",") !== -1 || hadWon;
+  }
+
+  function ocrNearestDay(cands, ctx){
+    if (!ctx) return null;
+    var cm = ctx[0], cd = ctx[1], best = null, bd = 1e9;
+    cands.forEach(function(c){
+      var mo = c[0], da = c[1];
+      if (!(mo >= 1 && mo <= 12 && da >= 1 && da <= 31)) return;
+      var d = (mo === cm) ? Math.abs(da - cd) : (Math.min(Math.abs(mo - cm), 12 - Math.abs(mo - cm)) * 31 + Math.abs(da - cd));
+      if (d < bd){ bd = d; best = [mo, da]; }
+    });
+    return best;
+  }
+  function ocrPad2(n){ return ("0" + n).slice(-2); }
+  function ocrDateStr(mo, da){ return ocrPad2(mo) + "/" + ocrPad2(da); }
+
+  // 날짜 토큰 인식: MM/DD 표준형 + OCR이 슬래시를 흘린 형태(1115, 11'15, N21, 1200 등)까지 문맥(직전 날짜)으로 보정
+  function guessOcrDate(tokens, ctx){
+    if (!tokens || !tokens.length) return null;
+    var raw0 = tokens[0];
+    var t0 = raw0.replace(/^[|｜\\\/\[\]\(\)\{\},;:]+/, "").replace(/[|｜\[\]\(\)\{\},;:]+$/, "");
+    var m = t0.match(/^(\d{1,2})\s*[\/\-.·'’~°]\s*(\d{1,2})(?!\d)/);
+    if (m){
+      var mo = Number(m[1]), da = Number(m[2]);
+      if (mo >= 1 && mo <= 12 && da >= 1 && da <= 31) return [ocrDateStr(mo, da), 1, "strong"];
+    }
+    m = t0.match(/^(\d{1,2})월\s*(\d{1,2})일/);
+    if (m){
+      var mo2 = Number(m[1]), da2 = Number(m[2]);
+      if (mo2 >= 1 && mo2 <= 12 && da2 >= 1 && da2 <= 31) return [ocrDateStr(mo2, da2), 1, "strong"];
+    }
+    if (tokens.length > 1 && /^\d{1,2}$/.test(t0) && /^\d{1,2}$/.test(String(tokens[1]).replace(/^[|｜,]+|[|｜,]+$/g, ""))){
+      var a = Number(t0), b = Number(String(tokens[1]).replace(/^[|｜,]+|[|｜,]+$/g, ""));
+      if (a >= 1 && a <= 12 && b >= 1 && b <= 31){
+        var nxt = tokens.length > 2 ? String(tokens[2]).replace(/^[|｜]+|[|｜]+$/g, "") : "";
+        if (!/^[\d,.]+$/.test(nxt)) return [ocrDateStr(a, b), 2, "strong"];
+      }
+    }
+    if (/^\d{4}$/.test(t0)){
+      var m4 = Number(t0.slice(0, 2)), d4 = Number(t0.slice(2));
+      if (m4 >= 1 && m4 <= 12 && d4 >= 1 && d4 <= 31) return [ocrDateStr(m4, d4), 1, "strong"];
+      if (ctx && tokens.length > 2 && !/^[\d,.]+$/.test(String(tokens[1]).replace(/^[|｜\[\]\(\)\{\},;:]+|[|｜\[\]\(\)\{\},;:]+$/g, ""))){
+        return [ocrDateStr(ctx[0], ctx[1]), 1, "loose-ctx"];
+      }
+    }
+    m = t0.match(/^[T1I](\d{4})$/);
+    if (m){
+      var mt = Number(m[1].slice(0, 2)), dt = Number(m[1].slice(2));
+      if (mt >= 1 && mt <= 12 && dt >= 1 && dt <= 31) return [ocrDateStr(mt, dt), 1, "strong"];
+    }
+    if (/^\d{5}$/.test(t0)){
+      var m5 = Number(t0.slice(0, 2)), d5 = Number(t0.slice(-2));
+      if (m5 >= 1 && m5 <= 12 && d5 >= 1 && d5 <= 31 && "0171".indexOf(t0.charAt(2)) !== -1) return [ocrDateStr(m5, d5), 1, "strong"];
+    }
+    m = t0.match(/^[NM](\d{2})$/);
+    if (m){
+      var dn = Number(m[1]);
+      if (dn >= 1 && dn <= 31) return ["11/" + ocrPad2(dn), 1, "strong"];
+    }
+    m = t0.match(/^[NM](\d)$/);
+    if (m) return ["11/" + ocrPad2(Number(m[1])), 1, "loose"];
+    if (/^\d{3}$/.test(t0)){
+      var d = t0, cands = [];
+      var moA = Number(d.slice(0, 2));
+      if (moA >= 10 && moA <= 12){
+        var last = Number(d.charAt(2));
+        [last, 10 + last, 20 + last].forEach(function(x){ if (x >= 1 && x <= 31) cands.push([moA, x]); });
+      }
+      var moB = Number(d.charAt(0)), daB = Number(d.slice(1));
+      if (moB >= 1 && moB <= 12 && daB >= 1 && daB <= 31) cands.push([moB, daB]);
+      if (ctx && Number(d.slice(1)) >= 1 && Number(d.slice(1)) <= 31) cands.push([ctx[0], Number(d.slice(1))]);
+      var best = ocrNearestDay(cands, ctx);
+      if (best) return [ocrDateStr(best[0], best[1]), 1, "loose"];
+      if (ctx) return [ocrDateStr(ctx[0], ctx[1]), 1, "loose-ctx"];
+      return ["", 1, "loose-unknown"];
+    }
+    if (/^\d{2}$/.test(t0) && ctx){
+      var dd = Number(t0);
+      if (dd >= 1 && dd <= 31 && Math.abs(dd - ctx[1]) <= 1) return [ocrDateStr(ctx[0], dd), 1, "loose-ctx"];
+    }
+    if (/^[A-Za-z]?\d{4,5}$/.test(t0)){
+      var digits = t0.replace(/\D/g, "");
+      if (digits.length === 5){
+        var mf = Number(digits.slice(0, 2)), df = Number(digits.slice(-2));
+        if (mf >= 1 && mf <= 12 && df >= 1 && df <= 31 && "0171".indexOf(digits.charAt(2)) !== -1) return [ocrDateStr(mf, df), 1, "strong"];
+      }
+      if (ctx){
+        var cands2 = [];
+        var dlast = Number(digits.slice(-2));
+        if (dlast >= 1 && dlast <= 31) cands2.push([ctx[0], dlast]);
+        var best2 = ocrNearestDay(cands2, ctx);
+        if (best2 && Math.abs(best2[1] - ctx[1]) <= 4) return [ocrDateStr(best2[0], best2[1]), 1, "loose-ctx"];
+        return [ocrDateStr(ctx[0], ctx[1]), 1, "loose-ctx"];
+      }
+      return ["", 1, "loose-ctx"];
+    }
+    return null;
+  }
+
+  function parseOcrLineTokens(s, tokens, g, table){
+    var date = "";
+    if (g){
+      date = g[0] || "";
+      tokens = tokens.slice(g[1]);
+    }
+    var numIdx = -1;
+    for (var ti = 0; ti < tokens.length; ti++){
+      if (ocrIsNumToken(tokens[ti])){ numIdx = ti; break; }
+    }
+    if (numIdx < 0) return null;
+    var merchant = tokens.slice(0, numIdx).join(" ");
+    merchant = merchant.replace(/^[|｜·•:;,()\[\]{}\-–—~=^"'\s]+/, "").replace(/[|｜·•:;,\-–—~=^"'\s]+$/, "").trim();
+    var rawMerchant = merchant;
+    var hasWord = (rawMerchant.match(/[가-힣A-Za-z]/g) || []).length >= 2;
+    if (!merchant) merchant = "(가맹점 미상)";
+
+    var items = [];
+    for (var j = numIdx; j < tokens.length; j++){
+      var c = tokens[j].replace(/^[|｜\[\]\(\)\{\}",;:'"]+/, "").replace(/[|｜\[\]\(\)\{\}",;:'"]+$/, "");
+      var v = ocrNumVal(c);
+      if (v !== null){
+        var aw = items.length > 0 && items[items.length - 1].w !== undefined;
+        items.push({ v: v, aw: aw });
+      } else {
+        items.push({ w: tokens[j] });
+      }
+    }
+    items = items.filter(function(it){ return it.w !== undefined || it.v <= 100000000; });
+    var nums = items.filter(function(it){ return it.v !== undefined; }).map(function(it){ return it.v; });
+    if (!nums.length) return null;
+
+    if (!date){
+      var hasHangul = /[가-힣]/.test(rawMerchant);
+      var latinN = (rawMerchant.match(/[A-Za-z]/g) || []).length;
+      if (!hasHangul && latinN < 2) return null;
+      if (nums.filter(function(n){ return n >= 1000; }).length < 2) return null;
+    }
+    if (!hasWord && !(date && nums.filter(function(n){ return n >= 100; }).length >= 2)) return null;
+    if (!hasWord && nums.length < 3) return null;
+    if (table && nums.length < 2) return null;
+
+    var paid = null;
+    var bigIdx = [];
+    items.forEach(function(it, idx){ if (it.v !== undefined && it.v >= 100) bigIdx.push(idx); });
+    if (!bigIdx.length) return null;
+
+    // 할부 행: [할부원금, 기간, 회차, 청구금액, 수수료(0), 납부금액, 결제후잔액]
+    var isInst = false;
+    if (nums.length >= 5 && nums[0] >= 1000 && nums[1] >= 1 && nums[1] <= 36 && nums[0] % nums[1] === 0){
+      var bcalc = nums[0] / nums[1];
+      if (bcalc >= 1000){
+        isInst = true;
+        if (bcalc >= 10000){ paid = bcalc; }
+        else if (nums.length >= 6 && nums[nums.length - 2] >= 10000 && nums[nums.length - 1] >= nums[nums.length - 2]){ paid = nums[nums.length - 2]; }
+        else if (nums[nums.length - 1] >= 1000){ paid = nums[nums.length - 1]; }
+      }
+    }
+    // 날짜 없는 합계·요약 줄(숫자 4개 이상 큰 금액)은 거래가 아니다
+    if (paid === null && !isInst && !date && nums.filter(function(n){ return n >= 1000; }).length >= 4) return null;
+
+    if (paid === null){
+      var items2 = items.slice();
+      // 줄 끝의 포인트 열(작고, 단어 뒤가 아닌 숫자)은 납부금액이 아니다
+      while (true){
+        var lastn = -1;
+        for (var q = items2.length - 1; q >= 0; q--){ if (items2[q].v !== undefined){ lastn = q; break; } }
+        if (lastn >= 0 && items2[lastn].v < 100 && !items2[lastn].aw) items2.splice(lastn, 1);
+        else break;
+      }
+      var bigs2 = [];
+      items2.forEach(function(it, idx){ if (it.v !== undefined && it.v >= 100) bigs2.push(idx); });
+      if (bigs2.length){
+        var LN = -1;
+        for (var z = items2.length - 1; z >= 0; z--){ if (items2[z].v !== undefined){ LN = z; break; } }
+        var lv = items2[LN].v;
+        var DIdx = -1, PIdx = -1;
+        var earlierBig = bigs2.some(function(idx){ return idx !== LN && items2[idx].v >= 100 && items2[idx].v > lv; });
+        if (items2[LN].aw && lv < 1000 && earlierBig){
+          DIdx = LN;   // 할인 금액만 읽히고 납부금액이 빠진 줄
+        } else {
+          PIdx = LN;
+          for (var w = PIdx - 1; w >= 0; w--){
+            if (items2[w].v !== undefined && items2[w].aw && items2[w].v >= 1 && items2[w].v < 1000){ DIdx = w; break; }
+          }
+        }
+        if (PIdx < 0){
+          if (DIdx >= 0){
+            var Duse = items2[DIdx].v;
+            var candsM = bigs2.filter(function(idx){ return idx !== DIdx && items2[idx].v > Duse; }).map(function(idx){ return items2[idx].v; });
+            if (candsM.length){
+              var BM = Math.max.apply(null, candsM);
+              var CM = BM - Duse;
+              if (CM >= 100 && Duse < BM * 0.2) paid = CM;
+            }
+          }
+        } else {
+          var P = items2[PIdx].v;
+          var D = DIdx >= 0 ? items2[DIdx].v : null;
+          var cands = bigs2.filter(function(idx){ return idx !== PIdx && idx !== DIdx; }).map(function(idx){ return items2[idx].v; });
+          if (D !== null && cands.length){
+            var uniq = cands.filter(function(v, idx){ return cands.indexOf(v) === idx; }).sort(function(a, b){ return b - a; });
+            var exactB = null;
+            for (var e = 0; e < uniq.length; e++){ if (uniq[e] - D === P){ exactB = uniq[e]; break; } }
+            if (exactB !== null){
+              paid = P;
+            } else {
+              var Bpick = uniq[0], bdMin = Infinity;
+              uniq.forEach(function(b){ var diff = Math.abs((b - D) - P); if (diff < bdMin){ bdMin = diff; Bpick = b; } });
+              var C = Bpick - D;
+              if (P > Math.max.apply(null, cands)){
+                paid = P;   // 원금 OCR이 잘린 경우 납부금액이 더 클 수 있다
+              } else if (P < Bpick * 0.5 && C > 0 && C < Bpick && C > P){
+                paid = C;   // 납부금액이 앞자리만 읽힌 경우 → 청구금액-할인으로 계산
+              } else if (C > 0 && C < Bpick){
+                paid = C;   // 청구금액-할인과 다르면 계산값을 우선
+              } else {
+                paid = P;
+              }
+            }
+          } else {
+            paid = P;
+          }
+        }
+      }
+    }
+    if (paid === null || paid < 100) return null;
+    return { date: date, merchant: merchant, amount: Math.round(paid) };
+  }
+
+  function parseStatementOCR(text, opts){
+    var rows = [], ignored = 0, refunds = 0;
+    var table = !!(opts && opts.table);
+    var ctx = (opts && opts.ctx) ? opts.ctx : null;
+    var lines = String(text || "").split(/\r?\n/);
+    lines.forEach(function(raw){
+      var rawLine = raw.replace(/\u00a0|\u3000/g, " ").trim();
+      var line = rawLine.replace(/\s+/g, " ").trim();
+      if (!line) return;
+      var s = normalizeOcrNums(rawLine);
+      var toks = s.split(/\s+/);
+      var g = guessOcrDate(toks, ctx);
+      if (g && g[0]){
+        ctx = [Number(g[0].slice(0, 2)), Number(g[0].slice(3))];
+      }
+      if (/^(취소|환불)/.test(line) || /(승인취소|매입취소)/.test(line)){ refunds++; return; }
+      if (/^[\*·•>ㆍ©©]/.test(line) || ocrIsSummary(line)){ ignored++; return; }
+      var row = parseOcrLineTokens(s, toks, g, table);
+      if (!row){ ignored++; return; }
+      var mer = normalizeMerchant(row.merchant);
+      if (!mer){ ignored++; return; }
+      rows.push({ date: row.date, merchant: mer, amount: row.amount, cat: classify(mer) });
+    });
+    return { rows: rows, ignored: ignored, refunds: refunds, ctx: ctx };
   }
 
   /* =========================================================
@@ -1565,6 +1856,8 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
     }).join("");
   }
 
+  var ocrWork = { idx: 0, total: 1, label: "글자 읽는 중…" };
+
   async function ensureWorker(){
     await loadScriptOnce(OCR_LIB);
     if (!window.Tesseract) throw new Error("no-engine");
@@ -1573,13 +1866,127 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
     ocrWorker = await window.Tesseract.createWorker(["kor", "eng"], 1, {
       logger: function(m){
         if (m && typeof m.progress === "number" && m.status && /recognizing|loading language|initializing/i.test(m.status)){
-          var p = Math.round(m.progress * 100);
-          setProg(true, m.status === "recognizing text" ? "글자 읽는 중…" : "언어 데이터 준비 중…", p);
+          if (/recognizing/i.test(m.status)){
+            var total = Math.max(1, ocrWork.total);
+            var p = ((ocrWork.idx + Math.max(0, Math.min(1, m.progress))) / total) * 100;
+            setProg(true, ocrWork.label, p);
+          } else {
+            setProg(true, "언어 데이터 준비 중…", Math.round(m.progress * 100));
+          }
         }
       }
     });
     try { await ocrWorker.setParameters({ preserve_interword_spaces: "1" }); } catch (e) {}
     return ocrWorker;
+  }
+
+  var OCR_TILE_W = 1800, OCR_TILE_H = 1300, OCR_TILE_OVERLAP = 140;
+
+  function loadOcrImage(url){
+    return new Promise(function(res, rej){
+      var im = new Image();
+      im.onload = function(){ res(im); };
+      im.onerror = function(){ rej(new Error("image-load")); };
+      im.src = url;
+    });
+  }
+
+  // 세로로 긴 스크롤 캡처는 조각으로 나눠 업스케일해야 작은 글자가 살아난다
+  function planOcrTiles(img){
+    var W = img.naturalWidth, H = img.naturalHeight;
+    if (!W || !H) return null;
+    var isLong = (H / W > 1.8) || (H > 1800);
+    if (!isLong) return null;
+    var scale = Math.max(1, Math.min(4, OCR_TILE_W / W));
+    var tileCanvasH = Math.min(OCR_TILE_H, Math.round(H * scale));
+    var overlap = Math.max(20, Math.min(OCR_TILE_OVERLAP, Math.round(tileCanvasH * 0.15)));
+    var tileSrcH = tileCanvasH / scale;
+    var step = (tileCanvasH - overlap) / scale;
+    var tiles = [];
+    for (var sy = 0; sy < H; sy += step){
+      var sh = Math.min(tileSrcH, H - sy);
+      if (sh < 80) break;
+      tiles.push({ sy: Math.round(sy), sh: Math.round(sh) });
+      if (sy + sh >= H) break;
+      if (tiles.length > 40) break;
+    }
+    return { scale: scale, tiles: tiles, overlapPx: overlap };
+  }
+
+  function makeOcrTileCanvas(img, sy, sh, scale){
+    var sw = img.naturalWidth;
+    var cw = Math.max(1, Math.round(sw * scale));
+    var ch = Math.max(1, Math.round(sh * scale));
+    var c = document.createElement("canvas");
+    c.width = cw; c.height = ch;
+    var ctx = c.getContext("2d");
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, 0, sy, sw, sh, 0, 0, cw, ch);
+    try {
+      var imgData = ctx.getImageData(0, 0, cw, ch), a = imgData.data;
+      var lut = new Uint8ClampedArray(256), contrast = 1.5;
+      for (var i = 0; i < 256; i++){
+        var v = (i - 128) * contrast + 128;
+        lut[i] = v < 0 ? 0 : v > 255 ? 255 : v;
+      }
+      for (var p = 0; p < a.length; p += 4){
+        var lum = (a[p] * 0.299 + a[p + 1] * 0.587 + a[p + 2] * 0.114) | 0;
+        var nv = lut[lum];
+        a[p] = nv; a[p + 1] = nv; a[p + 2] = nv;
+      }
+      ctx.putImageData(imgData, 0, 0);
+    } catch (e) {}
+    return c;
+  }
+
+  function ocrLooksLikeTable(text){
+    var lines = String(text || "").split(/\r?\n/), with1 = 0, with2 = 0;
+    lines.forEach(function(raw){
+      var s = normalizeOcrNums(raw.replace(/\u00a0|\u3000/g, " ").replace(/\s+/g, " ").trim());
+      if (!s) return;
+      var toks = s.split(/\s+/), cnt = 0;
+      toks.forEach(function(tk){
+        var c = tk.replace(/^[|｜\[\]\(\)\{\}",;:'"]+/, "").replace(/[|｜\[\]\(\)\{\}",;:'"]+$/, "").replace(/원$/, "");
+        if (/^\d{1,3}(,\d{3})+$|^\d+$/.test(c) && c.replace(/,/g, "").length >= 3) cnt++;
+      });
+      if (cnt >= 1) with1++;
+      if (cnt >= 2) with2++;
+    });
+    return with2 >= 3 && with2 >= with1 * 0.25;
+  }
+
+  // OCR 단어 bbox 간격으로 줄을 재구성: 숫자 조각("44 500")은 붙이고, 열 사이 넓은 간격은
+  // 두 칸 공백으로 남겨 금액으로 잘못 합쳐지지 않게 한다("8 992" 할인+납부금 등).
+  function ocrLineTextFromWords(ln){
+    var words = ln.words || [];
+    if (!words.length) return normalizeOcrNums(String(ln.text || "").replace(/\s+$/, ""));
+    var bb = ln.bbox || {};
+    var lh = (bb.y1 && bb.y0) ? (bb.y1 - bb.y0) : 24;
+    var th = Math.max(10, Math.round(lh * 0.6));
+    var colTh = Math.max(th + 6, Math.round(lh * 1.2));
+    var isDig = function(t){ return /^\d[\d,.]*$/.test(t); };
+    var hasAlpha = function(t){ return /[가-힣A-Za-z]/.test(t); };
+    var out = "", prev = null, prevT = "";
+    for (var i = 0; i < words.length; i++){
+      var w = words[i], t = String(w.text || "");
+      if (!t) continue;
+      if (prev){
+        var gap = ((w.bbox && w.bbox.x0) || 0) - ((prev.bbox && prev.bbox.x1) || 0);
+        var joined = false;
+        if (gap <= th){
+          if (isDig(prevT) && isDig(t)){
+            joined = (prevT.replace(/[^\d]/g, "").length <= 3 && t.replace(/[^\d]/g, "").length === 3);
+          } else if (hasAlpha(prevT) && hasAlpha(t)){
+            joined = true;
+          }
+        }
+        if (!joined) out += (gap > colTh ? "  " : " ");
+      }
+      out += t;
+      prev = w; prevT = t;
+    }
+    return out;
   }
 
   async function runOCR(){
@@ -1606,10 +2013,51 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
         setThumbStatus(it.id, "run", "읽는 중…");
         setProg(true, "글자 읽는 중… (" + (i + 1) + "/" + imgItems.length + ")", 5);
         try {
-          var res = await worker.recognize(it.url);
-          var text = (res && res.data && res.data.text) ? res.data.text : "";
+          var text = "";
+          var parsed;
+          var img = null;
+          try { img = await loadOcrImage(it.url); } catch (e0) { img = null; }
+          var plan = img ? planOcrTiles(img) : null;
+          if (plan && plan.tiles.length){
+            var ownedLines = [];
+            ocrWork.total = plan.tiles.length;
+            for (var ti = 0; ti < plan.tiles.length; ti++){
+              var tl = plan.tiles[ti];
+              ocrWork.idx = ti;
+              ocrWork.label = "글자 읽는 중… (" + (ti + 1) + "/" + plan.tiles.length + "조각)";
+              setProg(true, ocrWork.label, (ti / plan.tiles.length) * 100);
+              setThumbStatus(it.id, "run", "읽는 중… " + (ti + 1) + "/" + plan.tiles.length);
+              var canvas = makeOcrTileCanvas(img, tl.sy, tl.sh, plan.scale);
+              var res = await worker.recognize(canvas);
+              var data = (res && res.data) ? res.data : {};
+              var lines = data.lines || [];
+              if (lines.length){
+                var top = ti > 0 ? plan.overlapPx / 2 : 0;
+                var bottom = ti < plan.tiles.length - 1 ? canvas.height - plan.overlapPx / 2 : canvas.height;
+                lines.forEach(function(ln){
+                  var bb = ln.bbox || {};
+                  var cy = ((bb.y0 || 0) + (bb.y1 || 0)) / 2;
+                  // 오버랩 구간은 절반씩 나눠 가져 중복 줄을 없앤다
+                  if (ti > 0 && cy < top) return;
+                  if (ti < plan.tiles.length - 1 && cy > bottom) return;
+                  ownedLines.push(ocrLineTextFromWords(ln));
+                });
+              } else {
+                ownedLines.push(normalizeOcrNums(String(data.text || "")));
+              }
+              if (canvas && canvas.width){ canvas.width = 0; canvas.height = 0; }
+            }
+            text = ownedLines.join("\n");
+            parsed = parseStatement(text, { ocr: true, preMerged: true, table: ocrLooksLikeTable(text) });
+          } else {
+            ocrWork.total = 1; ocrWork.idx = 0;
+            ocrWork.label = imgItems.length > 1 ? ("글자 읽는 중… (" + (i + 1) + "/" + imgItems.length + ")") : "글자 읽는 중…";
+            setProg(true, ocrWork.label, 5);
+            var res2 = await worker.recognize(it.url);
+            text = (res2 && res2.data && res2.data.text) ? res2.data.text : "";
+            parsed = parseStatement(text, { ocr: true, preMerged: true, table: ocrLooksLikeTable(text) });
+          }
           it.text = text;
-          var parsed = parseStatement(text);
           var r = addRows(parsed.rows);
           totalNew += r.added;
           it.status = r.added > 0 ? "done" : "empty";
