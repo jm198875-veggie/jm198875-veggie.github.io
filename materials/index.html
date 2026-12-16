@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>현장 자재·물량 관리기</title>
-<meta name="description" content="아파트 현장 세대별 자재 물량 산출(타입·세대수·할증률)과 공종별 발주·반입 대장. 실행 대비 산출 차이, 미발주·미반입 잔량, 반입률 신호등, 리드타임 기준 발주 권장일, 반입 검수 체크리스트까지 한 화면에서. 입력값은 서버로 전송되지 않습니다.">
+<meta name="description" content="아파트 현장 세대별 자재 물량 산출(타입·세대수·할증률)과 면적(㎡)을 장수·박스(BOX)로 환산하는 계산기, 공종별 발주·반입 대장. 실행 대비 산출 차이, 미발주·미반입 잔량, 반입률 신호등, 리드타임 기준 발주 권장일, 반입 검수 체크리스트까지 한 화면에서. 입력값은 서버로 전송되지 않습니다.">
 <meta name="theme-color" content="#EFEDE7">
 <link rel="canonical" href="https://jm198875-veggie.github.io/materials/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="현장 자재·물량 관리기">
-<meta property="og:description" content="59A 100세대 타일 몇 장? 세대 물량 산출부터 발주·반입 신호등, 반입 검수까지 한 장에. 입력값은 서버로 전송되지 않습니다.">
+<meta property="og:description" content="59A 100세대 타일 몇 장? 세대 물량 산출부터 면적→장수→BOX 환산, 발주·반입 신호등, 반입 검수까지 한 장에. 입력값은 서버로 전송되지 않습니다.">
 <meta property="og:url" content="https://jm198875-veggie.github.io/materials/">
 <meta property="og:locale" content="ko_KR">
 <meta name="robots" content="index,follow">
@@ -206,6 +206,74 @@ select.input{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .urow .tot-line{font-size:12px;color:var(--ink-2)}
 .urow .tot-line b{font-family:var(--mono);font-size:15px;color:var(--ink);font-weight:700}
 .urow .tot-line .u{color:var(--ink-2);font-size:12px}
+.urow.conv-row{
+  grid-template-areas:
+    "nm nm nm"
+    "q  u  up"
+    "tot tot del"
+    "conv conv conv";
+}
+.urow .c-conv{grid-area:conv;min-width:0;align-self:stretch}
+.conv-toggle{
+  width:100%;display:flex;align-items:center;gap:7px;padding:8px 10px;border-radius:10px;min-width:0;
+  border:1px solid var(--line-2);background:var(--card);cursor:pointer;text-align:left;
+  font-size:12px;font-weight:650;color:var(--ink-2);
+}
+.conv-toggle .ic{flex:0 0 auto;font-size:13px}
+.conv-toggle .lab{flex:0 0 auto}
+.conv-toggle .res{
+  flex:1 1 auto;min-width:0;text-align:right;font-family:var(--mono);font-weight:700;color:var(--ink-3);
+  font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.conv-toggle .res.set{color:var(--ok)}
+.conv-toggle .caret{flex:0 0 auto;transition:transform .15s ease}
+.conv-toggle[aria-expanded=true]{border-color:var(--yellow-2);background:var(--yellow-soft)}
+.conv-toggle[aria-expanded=true] .caret{transform:rotate(180deg)}
+.conv-body{margin-top:8px;padding:10px;border:1px dashed var(--line-2);border-radius:12px;background:var(--card)}
+.conv-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.conv-toggle + .conv-body .conv-chips{margin-top:0}
+.conv-chip{
+  display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;white-space:nowrap;
+  border:1px solid var(--line-2);background:var(--card);font-size:11.5px;font-weight:650;color:var(--ink-2);cursor:pointer;
+}
+.conv-chip b{font-family:var(--mono);font-weight:700;color:var(--ink)}
+.conv-chip[aria-pressed=true]{background:var(--steel);border-color:var(--steel);color:var(--steel-ink)}
+.conv-chip[aria-pressed=true] b{color:var(--yellow)}
+.conv-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+.conv-grid label{display:block;min-width:0}
+.conv-grid .lab{display:block;font-size:10.5px;font-weight:700;color:var(--ink-3);letter-spacing:.01em;margin-bottom:3px}
+.conv-grid .input{padding:8px 9px;font-size:14px;background:var(--paper)}
+.conv-out{
+  margin-top:9px;border-radius:10px;background:color-mix(in srgb,var(--paper) 60%,var(--card));
+  border:1px solid var(--line);padding:9px 10px;font-size:12px;color:var(--ink-2);line-height:1.5;
+}
+.conv-out .l{display:flex;justify-content:space-between;align-items:baseline;gap:10px;min-width:0}
+.conv-out .l + .l{margin-top:3px}
+.conv-out .l span:first-child{min-width:0}
+.conv-out .l b{font-family:var(--mono);font-size:13px;color:var(--ink);white-space:nowrap}
+.conv-out .l.sub{font-size:10.5px;color:var(--ink-3)}
+.conv-out .l.sub b{font-size:11.5px;color:var(--ink-2)}
+.conv-out .hint{font-size:11.5px;color:var(--ink-3)}
+
+/* ---------- 전체 면적 환산 카드 ---------- */
+.conv-card .conv-target{margin-top:10px}
+.conv-res{
+  position:relative;overflow:hidden;margin-top:12px;border-radius:12px;background:var(--steel);color:var(--steel-ink);
+  padding:13px 13px 12px;
+}
+.conv-res::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:repeating-linear-gradient(45deg,var(--yellow) 0 9px,#1A1F25 9px 18px)}
+.conv-res .rh{display:flex;justify-content:space-between;align-items:baseline;gap:4px 10px;flex-wrap:wrap;font-size:11.5px;color:var(--steel-dim);margin-top:4px}
+.conv-res .rh b{color:var(--yellow);font-weight:700}
+.conv-res .nums{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+.conv-res .num{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:9px 10px;min-width:0}
+.conv-res .num .k{font-size:10.5px;color:var(--steel-dim);font-weight:650;letter-spacing:.01em}
+.conv-res .num .v{font-family:var(--mono);font-size:clamp(19px,5.4vw,26px);font-weight:700;line-height:1.2;letter-spacing:-.02em;white-space:nowrap}
+.conv-res .num .v small{font-family:var(--font);font-size:12px;font-weight:650;color:var(--steel-dim);margin-left:3px;letter-spacing:0}
+.conv-res .num .s{font-size:10.5px;color:var(--steel-dim);font-family:var(--mono);margin-top:2px;line-height:1.4}
+.conv-res .cmp{margin-top:9px;padding-top:8px;border-top:1px dashed rgba(255,255,255,.18);font-size:11.5px;color:var(--steel-dim);line-height:1.55}
+.conv-res .cmp b{color:var(--steel-ink);font-family:var(--mono);font-weight:700}
+.conv-res .hint{font-size:12px;color:var(--steel-dim);line-height:1.5;padding:4px 0 2px}
+.conv-res .hint b{color:var(--steel-ink);font-family:var(--mono);font-weight:700}
 
 /* ---------- 결과판(강판) ---------- */
 .out{
@@ -392,6 +460,17 @@ table.gt-type tr.total td{background:color-mix(in srgb,var(--paper) 60%,var(--ca
 .mitem.s-warn .m-why{color:var(--amber)}
 .mitem.s-ok .m-why{color:var(--ok)}
 
+/* ---------- 카드 장수·BOX 환산 줄 ---------- */
+.m-conv{
+  display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 8px;margin-top:8px;padding:7px 9px;border-radius:9px;
+  background:var(--yellow-soft);border:1px solid color-mix(in srgb,var(--yellow-2) 35%,transparent);
+  font-size:11.5px;line-height:1.45;
+}
+.m-conv .k{font-weight:750;color:var(--ink-2);flex:0 0 auto;font-size:11px}
+.m-conv .cfg{font-family:var(--mono);font-size:10.5px;color:var(--ink-2);margin-left:auto;text-align:right}
+.m-conv .v{flex:1 1 100%;font-size:12px;color:var(--ink);min-width:0}
+.m-conv .v b{font-family:var(--mono);font-weight:700}
+
 /* ---------- FAQ ---------- */
 details.faq{border:1px solid var(--line);border-radius:11px;padding:2px 12px;margin-top:8px;background:var(--card)}
 details.faq summary{cursor:pointer;list-style:none;padding:10px 0;font-size:13.5px;font-weight:700;display:flex;gap:8px;align-items:baseline}
@@ -512,6 +591,11 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
     grid-template-columns:minmax(0,2.1fr) minmax(0,1fr) 92px 90px minmax(0,1.2fr) 34px;
     grid-template-areas:"nm q u up tot del";align-items:end;gap:8px;
   }
+  .urow.conv-row{
+    grid-template-areas:"nm q u up tot del" "conv conv conv conv conv conv";
+  }
+  .conv-res .nums{grid-template-columns:1fr 1fr}
+  .conv-res .num .v{font-size:26px}
   .urow .c-del{align-self:center}
   .urow .tot-line{text-align:right}
   .mlist{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -546,7 +630,7 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
       <span class="env">이 기기에만 저장</span>
     </div>
     <h1>세대 물량 <em>산출</em>부터<br>반입 검수까지 한 장에</h1>
-    <p class="lede">59A 100세대 타일이 몇 장인지, 발주분이 몇 % 들어왔는지, 다음 발주를 언제 넣어야 하는지 — 현장에서 바로.</p>
+    <p class="lede">59A 100세대 타일이 몇 장·몇 BOX인지, 발주분이 몇 % 들어왔는지, 다음 발주를 언제 넣어야 하는지 — 현장에서 바로.</p>
     <div class="pills">
       <span class="pill"><i></i>입력값 서버 전송 없음</span>
       <span class="pill"><i></i>할증·리드타임 자동</span>
@@ -631,6 +715,25 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
         </table>
       </div>
       <p class="fine" style="margin-top:8px"><b>순수 합계</b> = 1세대 물량 × 세대수 · <b>로스율 반영</b> = 부위별 할증률을 더한 값</p>
+    </div>
+
+    <div class="card conv-card" id="convCard">
+      <div class="h2"><span class="code">면적 환산</span> ㎡ → 장수 → 박스(BOX)</div>
+      <p class="sub">산출된 면적에 타일·보드 <strong>1장 면적</strong>과 <strong>1BOX당 장수</strong>를 넣으면 발주할 <strong>필요 장수</strong>와 <strong>박스 수량</strong>을 바로 계산합니다. 로스율(할증) 반영 면적 기준이며 순수 면적 기준과 함께 비교합니다.</p>
+      <div class="conv-grid conv-target" style="grid-template-columns:1fr">
+        <label>
+          <span class="lab">환산 대상</span>
+          <select class="input" id="convTarget"></select>
+        </label>
+      </div>
+      <div class="conv-chips" id="convChips" role="group" aria-label="자주 쓰는 타일·보드 규격"></div>
+      <div class="conv-grid">
+        <label><span class="lab">1장 면적 (㎡/장)</span><input class="input mono" id="convSa" type="text" inputmode="decimal" placeholder="0.36" autocomplete="off"></label>
+        <label><span class="lab">1BOX당 장수 (장/BOX)</span><input class="input mono" id="convPb" type="text" inputmode="numeric" placeholder="4" autocomplete="off"></label>
+        <label><span class="lab">가로 (mm)</span><input class="input mono" id="convW" type="text" inputmode="numeric" placeholder="600" autocomplete="off"></label>
+        <label><span class="lab">세로 (mm)</span><input class="input mono" id="convH" type="text" inputmode="numeric" placeholder="600" autocomplete="off"></label>
+      </div>
+      <div class="conv-res" id="convRes" aria-live="polite"></div>
     </div>
 
     <div class="card">
@@ -754,7 +857,7 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
           </tbody>
         </table>
       </div>
-      <p class="fine" style="margin-top:10px"><b>참고</b> — 할증률은 발주 단위(장·BOX·포)로 올림하면 실제 로스와 비슷해집니다. 예: 3,402㎡ ÷ 1.44㎡(600각 1장) = 2,362.5장 → <b>2,363장</b>.</p>
+      <p class="fine" style="margin-top:10px"><b>참고</b> — 할증률은 발주 단위(장·BOX·포)로 올림하면 실제 로스와 비슷해집니다. 예: 3,402㎡ ÷ 0.36㎡(600×600 1장) = 9,450장 → 1BOX 4장이면 <b>2,363BOX</b>.</p>
     </div>
 
     <div class="card">
@@ -940,6 +1043,19 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
         <input class="input mono" id="it-lead" type="text" inputmode="numeric" placeholder="7" autocomplete="off">
       </label>
     </div>
+    <div id="it-conv-fields">
+      <div class="two">
+        <label class="field">
+          <span class="field-label">1장 면적 (㎡/장) · 선택</span>
+          <input class="input mono" id="it-sa" type="text" inputmode="decimal" placeholder="0.36" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label">1BOX당 장수 (장/BOX)</span>
+          <input class="input mono" id="it-pb" type="text" inputmode="numeric" placeholder="4" autocomplete="off">
+        </label>
+      </div>
+      <p class="fine" style="margin-top:5px">㎡ 자재만 해당합니다. 넣으면 카드와 공유 요약에 필요 장수·BOX가 함께 표시됩니다.</p>
+    </div>
     <label class="field">
       <span class="field-label">메모 (선택)</span>
       <input class="input" id="it-memo" type="text" maxlength="60" placeholder="예: 12/18 1차 1,200㎡ 입고" autocomplete="off">
@@ -1048,6 +1164,13 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
         <li>위험: 산출 &gt; 실행, 발주 권장일 경과, 반입 예정일 경과</li>
         <li>주의: 미발주 잔량 있음, 권장일·반입일 3일 이내, 과발주·과반입</li>
         <li>정상: 위 조건 없음</li>
+      </ul>
+      <h4>면적 → 장수 · 박스 환산</h4>
+      <ul>
+        <li>1장 면적(㎡/장) = 가로(mm) × 세로(mm) ÷ 1,000,000 (예: 600×600 = 0.36㎡)</li>
+        <li>필요 장수 = 올림(로스 반영 면적 ÷ 1장 면적)</li>
+        <li>발주 박스 수량 = 올림(필요 장수 ÷ 1BOX당 장수) · 총 장수 = 박스 수 × 1BOX당 장수 · 여유 장수 = 총 장수 − 필요 장수</li>
+        <li>전체 환산은 로스 반영 면적을 기준으로 하고, 순수 면적(할증 전) 기준을 함께 표시합니다.</li>
       </ul>
       <h4>할증률·검수 기준</h4>
       <ul>
@@ -1162,6 +1285,194 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
     var v = Math.round(n * 10) / 10;
     if (!isFinite(v)) return '0%';
     return v.toLocaleString('ko-KR', { maximumFractionDigits: 1 }) + '%';
+  }
+  function fmtD(n, d){
+    var p = Math.pow(10, d);
+    var v = Math.round((isFinite(n) ? n : 0) * p) / p;
+    return v.toLocaleString('ko-KR', { maximumFractionDigits: d });
+  }
+  function fmt4(n){ return fmtD(n, 4); }
+  function fmt1(n){ return fmtD(n, 1); }
+  function fmt0(n){ return fmtD(n, 0); }
+
+  /* ---------- 면적(㎡) → 장수 → BOX 환산 ---------- */
+  var K_CONV = 'mat.conv';
+  var SPEC_CHIPS = [
+    { w:300, h:300 },
+    { w:300, h:600 },
+    { w:600, h:600 },
+    { w:600, h:1200 },
+    { w:900, h:1800 }
+  ];
+  function specArea(w, h){ return Math.round(num(w) * num(h) / 1000000 * 10000) / 10000; }
+  function convCalc(area, sa, pb){
+    area = num(area); sa = num(sa); pb = Math.max(0, Math.round(num(pb)));
+    if (!(area > 0) || !(sa > 0)) return null;
+    var raw = area / sa;
+    var need = Math.ceil(raw - 1e-7);
+    if (!(need > 0)) need = 1;
+    var boxes = pb > 0 ? Math.ceil(need / pb - 1e-7) : 0;
+    var sheetsInBoxes = boxes > 0 ? boxes * pb : 0;
+    return { area: area, sa: sa, pb: pb, raw: raw, need: need, boxes: boxes, sheetsInBoxes: sheetsInBoxes, spare: boxes > 0 ? sheetsInBoxes - need : 0 };
+  }
+  function loadConv(){
+    var c = lsGet(K_CONV, null);
+    if (!c || typeof c !== 'object') c = {};
+    return {
+      sa: num(c.sa),
+      pb: Math.max(0, Math.round(num(c.pb))),
+      wmm: num(c.wmm),
+      hmm: num(c.hmm),
+      target: (c.target != null && c.target !== '') ? String(c.target) : 'all'
+    };
+  }
+  function saveConv(c){ lsSet(K_CONV, c); }
+  function specChipsHtml(sa){
+    return SPEC_CHIPS.map(function(s){
+      var a = specArea(s.w, s.h);
+      var on = Math.abs(num(sa) - a) < 1e-6;
+      return '<button class="conv-chip" type="button" data-spec data-spec-w="' + s.w + '" data-spec-h="' + s.h + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        s.w + '×' + s.h + ' <b>' + fmt4(a) + '㎡</b></button>';
+    }).join('');
+  }
+  function convRowState(r){
+    return { sa: num(r.sa), pb: Math.max(0, Math.round(num(r.pb))), wmm: num(r.wmm), hmm: num(r.hmm) };
+  }
+  function rowConvSummary(r, tot){
+    var c = convRowState(r);
+    var cc = convCalc(tot, c.sa, c.pb);
+    if (!cc) return { text: '미설정', set: false };
+    return { text: fmt(cc.need) + '장' + (cc.pb > 0 ? ' · ' + fmt(cc.boxes) + 'BOX' : ''), set: true };
+  }
+  function rowConvDetailHtml(r, tot, pure){
+    var c = convRowState(r);
+    if (!(c.sa > 0)) return '<span class="hint">규격 칩을 누르거나 1장 면적(㎡/장)·1BOX당 장수를 넣으면 필요 장수와 박스 수량이 표시됩니다.</span>';
+    var lc = convCalc(tot, c.sa, c.pb);
+    var pc = convCalc(pure, c.sa, c.pb);
+    if (!lc) return '<span class="hint">면적이 0이라 환산할 값이 없습니다.</span>';
+    var html = '';
+    html += '<div class="l"><span>로스 반영 ' + fmt(lc.area) + '㎡ → 필요 장수</span><b>' + fmt(lc.need) + '장</b></div>';
+    html += '<div class="l sub"><span>계산값 ' + fmt1(lc.raw) + '장 올림</span>' + (pc ? '<span>순수 ' + fmt(pc.area) + '㎡ → ' + fmt(pc.need) + '장</span>' : '<span></span>') + '</div>';
+    if (lc.pb > 0){
+      html += '<div class="l"><span>' + fmt0(lc.pb) + '장/BOX → 발주 박스</span><b>' + fmt(lc.boxes) + 'BOX</b></div>';
+      html += '<div class="l sub"><span>총 ' + fmt(lc.sheetsInBoxes) + '장 · 여유 ' + fmt(lc.spare) + '장</span>' + (pc && pc.pb > 0 ? '<span>순수 기준 ' + fmt(pc.boxes) + 'BOX</span>' : '<span></span>') + '</div>';
+    } else {
+      html += '<div class="l sub"><span>1BOX당 장수를 넣으면 발주 박스 수를 계산합니다.</span></div>';
+    }
+    return html;
+  }
+  function refreshRowConv(rowEl, r, t){
+    if (!rowEl) return;
+    var tot = rowTotal(r, t.hh);
+    var pure = num(r.qty) * num(t.hh);
+    var s = rowConvSummary(r, tot);
+    var res = rowEl.querySelector('[data-conv-res]');
+    if (res){ res.textContent = s.text; res.classList.toggle('set', s.set); }
+    var sa = num(r.sa);
+    Array.prototype.forEach.call(rowEl.querySelectorAll('[data-spec]'), function(b){
+      var a = specArea(b.getAttribute('data-spec-w'), b.getAttribute('data-spec-h'));
+      b.setAttribute('aria-pressed', Math.abs(sa - a) < 1e-6 ? 'true' : 'false');
+    });
+    var out = rowEl.querySelector('[data-conv-out]');
+    if (out) out.innerHTML = rowConvDetailHtml(r, tot, pure);
+  }
+  function convTargets(){
+    var ts = loadTypes();
+    var map = {}, order = [];
+    ts.forEach(function(t){
+      (t.rows || []).forEach(function(r){
+        if ((r.unit || '개') !== '㎡') return;
+        var nm = String(r.name || '').trim();
+        if (!nm) return;
+        var k = 'm:' + normKey(nm);
+        if (!map[k]){ map[k] = { key: k, name: nm, pure: 0, loss: 0 }; order.push(k); }
+        map[k].pure += num(r.qty) * num(t.hh);
+        map[k].loss += rowTotal(r, t.hh);
+      });
+    });
+    var at = allTotals();
+    var all = { key: 'all', name: '전체 ㎡ 합계', pure: at.pure['㎡'] || 0, loss: at.loss['㎡'] || 0 };
+    return [all].concat(order.map(function(k){ return map[k]; }));
+  }
+  function convTargetInfo(key){
+    var list = convTargets();
+    for (var i = 0; i < list.length; i++) if (list[i].key === key) return list[i];
+    return list[0];
+  }
+  function updateConvChipStates(sa){
+    Array.prototype.forEach.call(document.querySelectorAll('#convChips [data-spec]'), function(b){
+      var a = specArea(b.getAttribute('data-spec-w'), b.getAttribute('data-spec-h'));
+      b.setAttribute('aria-pressed', Math.abs(num(sa) - a) < 1e-6 ? 'true' : 'false');
+    });
+  }
+  function renderConvTargets(c){
+    var sel = $('convTarget');
+    if (!sel) return 'all';
+    var list = convTargets();
+    var target = 'all', i;
+    for (i = 0; i < list.length; i++) if (list[i].key === c.target) target = c.target;
+    var html = '';
+    list.forEach(function(x){
+      html += '<option value="' + esc(x.key) + '"' + (x.key === target ? ' selected' : '') + '>' +
+        esc(x.name) + ' · 로스 반영 ' + fmt(x.loss) + '㎡</option>';
+    });
+    sel.innerHTML = html;
+    sel.value = target;
+    return target;
+  }
+  function renderConvResult(c){
+    var box = $('convRes');
+    if (!box) return;
+    if (!c) c = loadConv();
+    var tgt = convTargetInfo(c.target);
+    if (!(tgt.loss > 0)){
+      box.innerHTML = '<div class="hint">아직 ㎡ 단위로 산출된 물량이 없습니다. STEP 2에서 부위 물량을 ㎡로 넣으면 여기에 장수·BOX가 나옵니다.</div>';
+      return;
+    }
+    var lc = convCalc(tgt.loss, c.sa, c.pb);
+    if (!lc){
+      box.innerHTML = '<div class="hint">대상 면적 · 로스 반영 <b>' + fmt(tgt.loss) + '㎡</b>' + (Math.abs(tgt.pure - tgt.loss) > 0.005 ? ' (순수 ' + fmt(tgt.pure) + '㎡)' : '') + '<br>1장 면적(㎡/장)을 넣거나 위의 규격 칩을 누르면 필요 장수와 발주 박스 수량이 계산됩니다.</div>';
+      return;
+    }
+    var pc = convCalc(tgt.pure, c.sa, c.pb);
+    var html = '';
+    html += '<div class="rh"><span>로스 반영 면적 기준 · <b>' + esc(tgt.key === 'all' ? '전체 ㎡ 합계' : tgt.name) + '</b></span><span>' + fmt4(lc.sa) + '㎡/장' + (lc.pb > 0 ? ' · ' + fmt0(lc.pb) + '장/BOX' : ' · BOX 장수 미입력') + '</span></div>';
+    html += '<div class="nums">' +
+      '<div class="num"><div class="k">필요 장수</div><div class="v">' + fmt(lc.need) + '<small>장</small></div><div class="s">계산값 ' + fmt1(lc.raw) + '장 올림</div></div>' +
+      '<div class="num"><div class="k">발주 박스 수량</div><div class="v">' + (lc.pb > 0 ? fmt(lc.boxes) + '<small>BOX</small>' : '—') + '</div><div class="s">' + (lc.pb > 0 ? '총 ' + fmt(lc.sheetsInBoxes) + '장 · 여유 ' + fmt(lc.spare) + '장' : '1BOX당 장수를 넣으세요') + '</div></div>' +
+    '</div>';
+    html += '<div class="cmp">로스 반영 면적 <b>' + fmt(lc.area) + '㎡</b> (할증 포함)<br>순수 면적 기준 <b>' + fmt(tgt.pure) + '㎡ → ' + fmt(pc.need) + '장' + (pc.pb > 0 ? ' → ' + fmt(pc.boxes) + 'BOX' : '') + '</b></div>';
+    box.innerHTML = html;
+  }
+  function renderConv(){
+    var c = loadConv();
+    var target = renderConvTargets(c);
+    if (target !== c.target){ c.target = target; saveConv(c); }
+    updateConvChipStates(c.sa);
+    renderConvResult(c);
+  }
+  function initConvUI(){
+    var c = loadConv();
+    $('convChips').innerHTML = specChipsHtml(c.sa);
+    $('convSa').value = c.sa > 0 ? fmt4(c.sa) : '';
+    $('convPb').value = c.pb > 0 ? fmt0(c.pb) : '';
+    $('convW').value = c.wmm > 0 ? fmt0(c.wmm) : '';
+    $('convH').value = c.hmm > 0 ? fmt0(c.hmm) : '';
+    renderConv();
+  }
+  function itemConv(it){
+    if (!it || (it.unit || '') !== '㎡') return null;
+    var sa = num(it.sa), pb = Math.max(0, Math.round(num(it.pb)));
+    if (!(sa > 0)) return null;
+    return convCalc(num(it.plan), sa, pb);
+  }
+  function applyItemConv(it, conv){
+    if (!conv) return;
+    it.sa = conv.sa;
+    it.pb = conv.pb;
+    if (num(conv.wmm) > 0) it.wmm = num(conv.wmm); else delete it.wmm;
+    if (num(conv.hmm) > 0) it.hmm = num(conv.hmm); else delete it.hmm;
+    if (conv.mixed) it.convMixed = true; else delete it.convMixed;
   }
   function today0(){ var d = new Date(); d.setHours(0,0,0,0); return d; }
   function parseD(s){
@@ -1361,6 +1672,7 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
     filter: 'all',
     trade: 'all',
     editing: null,
+    convOpen: {},
     saveTimer: null
   };
 
@@ -1431,10 +1743,36 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
     var html = '';
     t.rows.forEach(function(r){
       var tot = rowTotal(r, t.hh);
+      var pure = num(r.qty) * num(t.hh);
+      var isM2 = (r.unit || '') === '㎡';
       var unitOpts = UNITS.map(function(u){
         return '<option value="' + u + '"' + (u === r.unit ? ' selected' : '') + '>' + u + '</option>';
       }).join('');
-      html += '<div class="urow" data-rid="' + esc(r.id) + '">' +
+      var convHtml = '';
+      if (isM2){
+        var cs = convRowState(r);
+        var sum = rowConvSummary(r, tot);
+        var open = !!S.convOpen[r.id];
+        convHtml = '<div class="c-conv">' +
+          '<button class="conv-toggle" type="button" data-conv-toggle aria-expanded="' + (open ? 'true' : 'false') + '">' +
+            '<span class="ic" aria-hidden="true">📐</span>' +
+            '<span class="lab">장수·BOX 변환</span>' +
+            '<span class="res' + (sum.set ? ' set' : '') + '" data-conv-res>' + esc(sum.text) + '</span>' +
+            '<span class="caret" aria-hidden="true">▾</span>' +
+          '</button>' +
+          '<div class="conv-body" data-conv-body' + (open ? '' : ' hidden') + '>' +
+            '<div class="conv-chips" role="group" aria-label="자주 쓰는 규격">' + specChipsHtml(cs.sa) + '</div>' +
+            '<div class="conv-grid">' +
+              '<label><span class="lab">1장 면적 (㎡/장)</span><input class="input mono" type="text" inputmode="decimal" data-f="sa" value="' + (cs.sa > 0 ? fmt4(cs.sa) : '') + '" placeholder="0.36" autocomplete="off"></label>' +
+              '<label><span class="lab">1BOX당 장수</span><input class="input mono" type="text" inputmode="numeric" data-f="pb" value="' + (cs.pb > 0 ? fmt0(cs.pb) : '') + '" placeholder="4" autocomplete="off"></label>' +
+              '<label><span class="lab">가로 (mm)</span><input class="input mono" type="text" inputmode="numeric" data-f="wmm" value="' + (cs.wmm > 0 ? fmt0(cs.wmm) : '') + '" placeholder="600" autocomplete="off"></label>' +
+              '<label><span class="lab">세로 (mm)</span><input class="input mono" type="text" inputmode="numeric" data-f="hmm" value="' + (cs.hmm > 0 ? fmt0(cs.hmm) : '') + '" placeholder="600" autocomplete="off"></label>' +
+            '</div>' +
+            '<div class="conv-out" data-conv-out>' + rowConvDetailHtml(r, tot, pure) + '</div>' +
+          '</div>' +
+        '</div>';
+      }
+      html += '<div class="urow' + (isM2 ? ' conv-row' : '') + '" data-rid="' + esc(r.id) + '">' +
         '<div class="in c-nm"><span class="lab">부위 · 자재명</span>' +
           '<input class="input" type="text" data-f="name" value="' + esc(r.name) + '" maxlength="40" placeholder="거실 마감타일 600각" autocomplete="off"></div>' +
         '<div class="in c-q"><span class="lab">1세대 물량</span>' +
@@ -1445,6 +1783,7 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
           '<input class="input mono" type="text" inputmode="decimal" data-f="up" value="' + (num(r.up) ? fmt(r.up) : '') + '" placeholder="5"></div>' +
         '<div class="c-tot"><span class="tot-line"><b data-tot>' + fmt(tot) + '</b> <span class="u">' + esc(r.unit) + '</span></span></div>' +
         '<div class="c-del"><button class="iconbtn danger" type="button" data-del-row aria-label="이 부위 삭제">✕</button></div>' +
+        convHtml +
       '</div>';
     });
     box.innerHTML = html;
@@ -1494,6 +1833,7 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
       $('outLines').innerHTML = '';
       $('outNote').textContent = '부위와 세대수를 넣으면 여기에 합계가 나옵니다.';
       renderTypeSummary();
+      renderConv();
       return;
     }
     var units = at.units;
@@ -1506,6 +1846,7 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
     $('outLines').innerHTML = lines;
     $('outNote').textContent = '타입 ' + ts.length + '종 · 총 ' + fmt(at.hh) + '세대 · 부위 ' + at.rows + '개 · 단위 ' + units.length + '종. 로스율(할증률)이 반영된 값입니다.';
     renderTypeSummary();
+    renderConv();
   }
 
   function renderPresets(){
@@ -1593,6 +1934,23 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
       orderByTxt = '리드타임 ' + c.lead + '일';
     }
 
+    var convBlock = '';
+    if (it.unit === '㎡' && num(it.sa) > 0){
+      var ic = itemConv(it);
+      var cTxt;
+      if (ic){
+        cTxt = '도면 산출 ' + fmt(ic.area) + '㎡ → <b>' + fmt(ic.need) + '장</b>' +
+          (ic.pb > 0 ? ' → <b>' + fmt(ic.boxes) + ' BOX</b> · 총 ' + fmt(ic.sheetsInBoxes) + '장(여유 ' + fmt(ic.spare) + '장)' : ' · 1BOX당 장수 미입력');
+      } else {
+        cTxt = '도면 산출물량을 넣으면 장수·BOX가 계산됩니다.';
+      }
+      convBlock = '<div class="m-conv">' +
+        '<span class="k">장수·BOX 환산</span>' +
+        '<span class="cfg">' + fmt4(num(it.sa)) + '㎡/장' + (num(it.pb) > 0 ? ' · ' + fmt0(num(it.pb)) + '장/BOX' : '') + (it.convMixed ? ' · 규격 혼합 대표값' : '') + '</span>' +
+        '<span class="v">' + cTxt + '</span>' +
+      '</div>';
+    }
+
     return '<article class="mitem ' + cls + '" data-item="' + esc(it.id) + '" role="button" tabindex="0" aria-label="' + esc(it.name) + ' 수정">' +
       '<div class="m-head">' +
         '<div class="m-title">' +
@@ -1607,6 +1965,7 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
         '<div class="m-cell"><div class="k">발주</div><div class="v">' + fmt(c.order) + '</div><div class="d ' + uninCls + '">' + uninTxt + '</div></div>' +
         '<div class="m-cell"><div class="k">반입</div><div class="v">' + fmt(c.inb) + '</div><div class="d ' + (c.rate >= 100 ? 'ok' : '') + '">' + fmtPct(c.rate) + '</div></div>' +
       '</div>' +
+      convBlock +
       '<div class="m-bar">' +
         '<div class="lab"><span>반입률</span><span><b>' + fmtPct(c.rate) + '</b> · ' + (it.unit ? esc(it.unit) + ' 기준' : '') + '</span></div>' +
         '<div class="track"><div class="fill ' + fillCls + '" style="width:' + rateW + '%"></div></div>' +
@@ -1683,6 +2042,42 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
   /* ========================================================
      공유용 요약 · CSV
      ======================================================== */
+  function convShareLines(){
+    var ts = loadTypes();
+    var groups = [], gmap = {};
+    ts.forEach(function(t){
+      (t.rows || []).forEach(function(r){
+        if ((r.unit || '개') !== '㎡') return;
+        var sa = num(r.sa), pb = Math.max(0, Math.round(num(r.pb)));
+        if (!(sa > 0)) return;
+        var loss = rowTotal(r, t.hh);
+        if (!(loss > 0)) return;
+        var nm = String(r.name || '').trim() || '(이름 없음)';
+        var k = normKey(nm) + '|' + sa + '|' + pb;
+        if (!gmap[k]){ gmap[k] = { name: nm, sa: sa, pb: pb, loss: 0 }; groups.push(gmap[k]); }
+        gmap[k].loss += loss;
+      });
+    });
+    var out = [];
+    groups.forEach(function(g){
+      var lc = convCalc(g.loss, g.sa, g.pb);
+      if (!lc) return;
+      out.push('· ' + g.name + ' ' + fmt(lc.area) + '㎡ → ' + fmt(lc.need) + '장' +
+        (lc.pb > 0 ? ' → ' + fmt(lc.boxes) + 'BOX (여유 ' + fmt(lc.spare) + '장)' : '') +
+        ' [' + fmt4(lc.sa) + '㎡/장' + (lc.pb > 0 ? ' · ' + fmt0(lc.pb) + '장/BOX' : '') + ']');
+    });
+    var c = loadConv();
+    if (num(c.sa) > 0){
+      var tgt = convTargetInfo(c.target);
+      var gc = convCalc(tgt.loss, c.sa, c.pb);
+      if (gc){
+        out.push('· ' + (tgt.key === 'all' ? '전체 ㎡ 합계' : tgt.name) + ' ' + fmt(gc.area) + '㎡ → ' + fmt(gc.need) + '장' +
+          (gc.pb > 0 ? ' → ' + fmt(gc.boxes) + 'BOX (여유 ' + fmt(gc.spare) + '장)' : ''));
+      }
+    }
+    return out;
+  }
+
   function buildShare(){
     var items = loadItems();
     if (!items.length) return '';
@@ -1701,6 +2096,12 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
         lines.push('· 전체 합계 — 순수 ' + unitMapText(tt.pure, tt.units) + ' / 로스 반영 ' + unitMapText(tt.loss, tt.units));
       }
     }
+    var convLines = convShareLines();
+    if (convLines.length){
+      lines.push('');
+      lines.push('■ 장수·BOX 환산');
+      convLines.forEach(function(x){ lines.push(x); });
+    }
     var byTrade = {};
     items.forEach(function(it){
       var t = it.trade || '기타';
@@ -1713,6 +2114,8 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
       byTrade[t].forEach(function(it){
         var c = calc(it);
         var s = '· ' + it.name + ' [' + it.unit + '] 산출 ' + fmt(c.plan) + ' / 발주 ' + fmt(c.order) + ' / 반입 ' + fmt(c.inb) + ' (' + fmtPct(c.rate) + ')';
+        var ic = itemConv(it);
+        if (ic) s += ' · 환산 ' + fmt(ic.need) + '장' + (ic.pb > 0 ? ' / ' + fmt(ic.boxes) + 'BOX' : '');
         if (c.unin > 0.0001) s += ' · 미반입 ' + fmt(c.unin);
         if (c.unord > 0.0001) s += ' · 미발주 ' + fmt(c.unord);
         if (it.due) s += ' · 반입 ' + md(it.due);
@@ -1754,17 +2157,22 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
     return s;
   }
   function buildCsv(){
-    var head = ['공종','자재명','단위','실행물량(예산)','도면산출물량','발주물량','실제반입량','미발주잔량','미반입잔량','반입률(%)','실행대비산출차이','반입예정일','리드타임(일)','발주권장일','상태','메모'];
+    var head = ['공종','자재명','단위','실행물량(예산)','도면산출물량','발주물량','실제반입량','미발주잔량','미반입잔량','반입률(%)','실행대비산출차이','반입예정일','리드타임(일)','발주권장일','상태','메모','1장면적(㎡/장)','1BOX당장수','환산장수','발주BOX'];
     var rows = [head.map(csvCell).join(',')];
     loadItems().forEach(function(it){
       var c = calc(it);
+      var ic = itemConv(it);
       rows.push([
         it.trade || '기타', it.name, it.unit,
         r2(c.exec), r2(c.plan), r2(c.order), r2(c.inb),
         r2(c.unord), r2(c.unin), Math.round(c.rate * 10) / 10, r2(c.diff),
         it.due || '', c.lead,
         c.orderBy === null ? '' : shiftIsoFromToday(c.orderBy),
-        levelWord(c.level), it.memo || ''
+        levelWord(c.level), it.memo || '',
+        num(it.sa) > 0 ? num(it.sa) : '',
+        num(it.pb) > 0 ? Math.round(num(it.pb)) : '',
+        ic ? ic.need : '',
+        ic && ic.pb > 0 ? ic.boxes : ''
       ].map(csvCell).join(','));
     });
     return '\ufeff' + rows.join('\r\n');
@@ -1856,7 +2264,10 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
     $('it-in').value = it && num(it.inb) ? fmt(it.inb) : '';
     $('it-due').value = it ? (it.due || '') : '';
     $('it-lead').value = it ? String(num(it.lead) || '') : '7';
+    $('it-sa').value = it && num(it.sa) > 0 ? fmt4(it.sa) : '';
+    $('it-pb').value = it && num(it.pb) > 0 ? fmt0(it.pb) : '';
     $('it-memo').value = it ? (it.memo || '') : '';
+    syncItemConvFields();
     $('it-del').hidden = !id;
     updateItemPreview();
     openModal('modal-item');
@@ -1876,8 +2287,16 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
       inb: num($('it-in').value),
       due: $('it-due').value || '',
       lead: Math.max(0, Math.round(num($('it-lead').value))),
+      sa: num($('it-sa').value),
+      pb: Math.max(0, Math.round(num($('it-pb').value))),
       memo: $('it-memo').value.trim()
     };
+  }
+
+  function syncItemConvFields(){
+    var box = $('it-conv-fields');
+    if (!box) return;
+    box.hidden = ($('it-unit').value !== '㎡');
   }
 
   function updateItemPreview(){
@@ -1887,6 +2306,10 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
     var unordTxt = c.unord > 0.0001 ? ('미발주 ' + fmt(c.unord) + f.unit) : (c.unord < -0.0001 ? ('과발주 ' + fmt(-c.unord) + f.unit) : '발주 완료');
     var uninTxt = c.unin > 0.0001 ? ('미반입 ' + fmt(c.unin) + f.unit) : (c.unin < -0.0001 ? ('과반입 ' + fmt(-c.unin) + f.unit) : '전량 반입');
     parts.push(unordTxt + ' · ' + uninTxt + ' · 반입률 ' + fmtPct(c.rate));
+    if (f.unit === '㎡' && f.sa > 0 && num(f.plan) > 0){
+      var ic = convCalc(num(f.plan), f.sa, f.pb);
+      if (ic) parts.push('장수 환산: ' + fmt(ic.need) + '장' + (ic.pb > 0 ? ' → ' + fmt(ic.boxes) + 'BOX (총 ' + fmt(ic.sheetsInBoxes) + '장 · 여유 ' + fmt(ic.spare) + '장)' : ''));
+    }
     if (c.orderBy !== null) parts.push('발주 권장일 ' + shiftIsoFromToday(c.orderBy) + ' (' + dl(c.orderBy) + ')');
     if (c.level === 2) parts.push('<b style="color:var(--brick)">위험: ' + esc(c.reasons[0].t) + '</b>');
     else if (c.level === 1) parts.push('<b style="color:var(--amber)">주의: ' + esc(c.reasons[0].t) + '</b>');
@@ -1910,6 +2333,13 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
     it.trade = f.trade; it.name = f.name; it.unit = f.unit;
     it.exec = f.exec; it.plan = f.plan; it.order = f.order; it.inb = f.inb;
     it.due = f.due; it.lead = f.lead; it.memo = f.memo;
+    if (f.unit === '㎡'){
+      if (f.sa > 0) it.sa = f.sa; else delete it.sa;
+      if (f.pb > 0) it.pb = f.pb; else delete it.pb;
+      if (!(f.sa > 0)) delete it.convMixed;
+    } else {
+      delete it.sa; delete it.pb; delete it.wmm; delete it.hmm; delete it.convMixed;
+    }
     saveItem(it);
     clearSampleFlag();
     closeModal('modal-item');
@@ -2188,7 +2618,7 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
       Array.prototype.forEach.call(rowBox.querySelectorAll('.urow'), function(row){
         var r = null, rid = row.getAttribute('data-rid');
         t.rows.forEach(function(x){ if (x.id === rid) r = x; });
-        if (r) row.querySelector('[data-tot]').textContent = fmt(rowTotal(r, t.hh));
+        if (r){ row.querySelector('[data-tot]').textContent = fmt(rowTotal(r, t.hh)); refreshRowConv(row, r, t); }
       });
     });
 
@@ -2205,9 +2635,28 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
       else if (f === 'unit') r.unit = e.target.value;
       else if (f === 'qty') r.qty = num(e.target.value);
       else if (f === 'up') r.up = num(e.target.value);
+      else if (f === 'sa'){
+        r.sa = num(e.target.value);
+        r.wmm = 0; r.hmm = 0;
+        var wClr = row.querySelector('[data-f="wmm"]'), hClr = row.querySelector('[data-f="hmm"]');
+        if (wClr) wClr.value = '';
+        if (hClr) hClr.value = '';
+      } else if (f === 'pb'){
+        r.pb = Math.max(0, Math.round(num(e.target.value)));
+      } else if (f === 'wmm' || f === 'hmm'){
+        var wEl = row.querySelector('[data-f="wmm"]'), hEl = row.querySelector('[data-f="hmm"]');
+        r.wmm = wEl ? num(wEl.value) : 0;
+        r.hmm = hEl ? num(hEl.value) : 0;
+        if (r.wmm > 0 && r.hmm > 0){
+          r.sa = specArea(r.wmm, r.hmm);
+          var saEl = row.querySelector('[data-f="sa"]');
+          if (saEl) saEl.value = fmt4(r.sa);
+        }
+      }
       saveType(t);
       row.querySelector('[data-tot]').textContent = fmt(rowTotal(r, t.hh));
       row.querySelector('.tot-line .u').textContent = r.unit;
+      refreshRowConv(row, r, t);
       renderOut();
     });
     $('unitRows').addEventListener('change', function(e){
@@ -2218,11 +2667,46 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
           var rid = row.getAttribute('data-rid');
           t.rows.forEach(function(x){ if (x.id === rid) x.unit = e.target.value; });
           saveType(t);
+          renderUnitRows();
           renderOut();
         }
       }
     });
     $('unitRows').addEventListener('click', function(e){
+      var tgl = e.target.closest('[data-conv-toggle]');
+      if (tgl){
+        var rowT = tgl.closest('.urow');
+        if (!rowT) return;
+        var ridT = rowT.getAttribute('data-rid');
+        var bodyT = rowT.querySelector('[data-conv-body]');
+        var openNow = tgl.getAttribute('aria-expanded') === 'true';
+        S.convOpen[ridT] = !openNow;
+        tgl.setAttribute('aria-expanded', openNow ? 'false' : 'true');
+        if (bodyT) bodyT.hidden = openNow;
+        return;
+      }
+      var spec = e.target.closest('[data-spec]');
+      if (spec){
+        var rowS = spec.closest('.urow');
+        var tS = currentType();
+        if (!rowS || !tS) return;
+        var ridS = rowS.getAttribute('data-rid');
+        var rS = null;
+        tS.rows.forEach(function(x){ if (x.id === ridS) rS = x; });
+        if (!rS) return;
+        rS.wmm = num(spec.getAttribute('data-spec-w'));
+        rS.hmm = num(spec.getAttribute('data-spec-h'));
+        rS.sa = specArea(rS.wmm, rS.hmm);
+        saveType(tS);
+        var saI = rowS.querySelector('[data-f="sa"]');
+        var wI = rowS.querySelector('[data-f="wmm"]');
+        var hI = rowS.querySelector('[data-f="hmm"]');
+        if (saI) saI.value = fmt4(rS.sa);
+        if (wI) wI.value = fmt0(rS.wmm);
+        if (hI) hI.value = fmt0(rS.hmm);
+        refreshRowConv(rowS, rS, tS);
+        return;
+      }
       var b = e.target.closest('[data-del-row]');
       if (!b) return;
       var row = b.closest('.urow');
@@ -2277,7 +2761,12 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
       } while (ts.some(function(o){ return normKey(o.name) === normKey(nm); }));
       var copy = { id: uid('t'), seq: nextSeq(), name: nm, hh: num(t.hh), rows: [] };
       (t.rows || []).forEach(function(r){
-        copy.rows.push({ id: uid('r'), name: r.name || '', qty: num(r.qty), unit: r.unit || '㎡', up: num(r.up) });
+        var nr = { id: uid('r'), name: r.name || '', qty: num(r.qty), unit: r.unit || '㎡', up: num(r.up) };
+        if (num(r.sa) > 0) nr.sa = num(r.sa);
+        if (num(r.pb) > 0) nr.pb = Math.max(0, Math.round(num(r.pb)));
+        if (num(r.wmm) > 0) nr.wmm = num(r.wmm);
+        if (num(r.hmm) > 0) nr.hmm = num(r.hmm);
+        copy.rows.push(nr);
       });
       saveType(copy);
       S.typeId = copy.id;
@@ -2323,6 +2812,57 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
       toast(added ? '<b>' + esc(p.label) + '</b> ' + added + '개 부위를 넣었습니다. 물량만 현장에 맞게 고치세요.' : '이미 들어 있는 부위입니다.');
     });
 
+    /* 면적 → 장수·BOX 환산 (전체) */
+    $('convChips').addEventListener('click', function(e){
+      var b = e.target.closest('[data-spec]');
+      if (!b) return;
+      var c = loadConv();
+      c.wmm = num(b.getAttribute('data-spec-w'));
+      c.hmm = num(b.getAttribute('data-spec-h'));
+      c.sa = specArea(c.wmm, c.hmm);
+      saveConv(c);
+      $('convSa').value = fmt4(c.sa);
+      $('convW').value = fmt0(c.wmm);
+      $('convH').value = fmt0(c.hmm);
+      updateConvChipStates(c.sa);
+      renderConvResult(c);
+    });
+    $('convSa').addEventListener('input', function(){
+      var c = loadConv();
+      c.sa = num(this.value);
+      c.wmm = 0; c.hmm = 0;
+      $('convW').value = ''; $('convH').value = '';
+      saveConv(c);
+      updateConvChipStates(c.sa);
+      renderConvResult(c);
+    });
+    $('convPb').addEventListener('input', function(){
+      var c = loadConv();
+      c.pb = Math.max(0, Math.round(num(this.value)));
+      saveConv(c);
+      renderConvResult(c);
+    });
+    function convDimInput(){
+      var c = loadConv();
+      c.wmm = num($('convW').value);
+      c.hmm = num($('convH').value);
+      if (c.wmm > 0 && c.hmm > 0){
+        c.sa = specArea(c.wmm, c.hmm);
+        $('convSa').value = fmt4(c.sa);
+      }
+      saveConv(c);
+      updateConvChipStates(c.sa);
+      renderConvResult(c);
+    }
+    $('convW').addEventListener('input', convDimInput);
+    $('convH').addEventListener('input', convDimInput);
+    $('convTarget').addEventListener('change', function(){
+      var c = loadConv();
+      c.target = this.value || 'all';
+      saveConv(c);
+      renderConvResult(c);
+    });
+
     /* 대장으로 보내기 */
     $('btnSend').addEventListener('click', function(){
       var ts = loadTypes();
@@ -2336,17 +2876,33 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
           var u = r.unit || '개';
           var key = normKey(nm) + '|' + u;
           if (!map[key]){
-            map[key] = { key:key, name:nm, unit:u, qty:0, parts:[] };
+            map[key] = { key:key, name:nm, unit:u, qty:0, parts:[], convs:[] };
             agg.push(map[key]);
           }
           map[key].qty += q;
           map[key].parts.push((t.name || '타입') + ' ' + fmt(q) + u);
+          if (u === '㎡' && num(r.sa) > 0){
+            map[key].convs.push({ sa: num(r.sa), pb: Math.max(0, Math.round(num(r.pb))), wmm: num(r.wmm), hmm: num(r.hmm), qty: q });
+          }
         });
       });
       if (!agg.length){
         toast('보낼 산출물량이 없습니다. 부위와 세대수를 확인하세요.');
         return;
       }
+      var convInfo = {};
+      agg.forEach(function(a){
+        if (!a.convs || !a.convs.length) return;
+        var best = null, bySpec = {};
+        a.convs.forEach(function(cv){
+          var k = cv.sa + '|' + cv.pb;
+          if (!bySpec[k]) bySpec[k] = { sa: cv.sa, pb: cv.pb, wmm: cv.wmm, hmm: cv.hmm, qty: 0 };
+          bySpec[k].qty += cv.qty;
+        });
+        var keys = Object.keys(bySpec);
+        keys.forEach(function(k){ if (!best || bySpec[k].qty > best.qty) best = bySpec[k]; });
+        convInfo[a.key] = { sa: best.sa, pb: best.pb, wmm: best.wmm, hmm: best.hmm, mixed: keys.length > 1 };
+      });
       var items = loadItems();
       var created = 0, updated = 0;
       agg.forEach(function(a){
@@ -2366,6 +2922,7 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
           if (!hit.trade) hit.trade = guessTrade(a.name);
           if (!hit.memo || hit.memo.indexOf('산출기') === 0) hit.memo = memo;
           hit.src = a.key;
+          applyItemConv(hit, convInfo[a.key]);
           saveItem(hit);
           updated++;
         } else {
@@ -2375,6 +2932,7 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
             exec: r2(a.qty), plan: r2(a.qty), order: 0, inb: 0,
             due:'', lead:7, memo: memo
           };
+          applyItemConv(it, convInfo[a.key]);
           saveItem(it);
           created++;
         }
@@ -2434,12 +2992,13 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
     });
 
     /* 편집 시트 */
-    ['it-exec','it-plan','it-order','it-in','it-due','it-lead','it-unit','it-trade','it-name'].forEach(function(id){
+    ['it-exec','it-plan','it-order','it-in','it-due','it-lead','it-unit','it-trade','it-name','it-sa','it-pb'].forEach(function(id){
       var el = $(id);
       if (!el) return;
       el.addEventListener('input', updateItemPreview);
       el.addEventListener('change', updateItemPreview);
     });
+    $('it-unit').addEventListener('change', function(){ syncItemConvFields(); updateItemPreview(); });
     $('it-save').addEventListener('click', saveItemForm);
     $('it-del').addEventListener('click', function(e){
       if (!S.editing) return;
@@ -2486,6 +3045,7 @@ details.basis .body{font-size:12px;color:var(--ink-2);padding-bottom:10px;line-h
     renderTypeChips();
     renderUnitRows();
     renderPresets();
+    initConvUI();
     renderOut();
     updateSendNote();
     renderLedger();
