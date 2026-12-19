@@ -699,7 +699,7 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
       <h4>내역 파싱 순서</h4>
       <ul>
         <li>줄마다 금액(콤마·‘원’ 포함)을 먼저 찾습니다.</li>
-        <li>날짜(12/03, 12.03, 2026-12-03, 12월 3일)를 분리합니다.</li>
+        <li>날짜(12/03, 12.03, 2026-12-03, 12월 3일)를 분리합니다. 목록에는 모두 12/03(MM/DD) 형식으로 표시합니다.</li>
         <li>시간·승인번호·카드사 이름·‘일시불/할부’ 같은 꼬리표를 지웁니다.</li>
         <li>남은 문장을 가맹점으로 보고, 키워드 사전으로 카테고리를 정합니다.</li>
         <li>취소·환불 줄은 집계에서 제외합니다.</li>
@@ -965,10 +965,34 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
     return null;
   }
 
+  // 날짜 표시는 목록에서 모두 MM/DD로 통일한다. (2026-12-08 · 2026.12.08 · 12.08 · 12월 8일 · 12/08 → 12/08)
+  function normDate(s){
+    var t = String(s == null ? "" : s).trim();
+    if (!t) return "";
+    var m = t.match(/^(\d{4})[.\-\/년]\s*(\d{1,2})[.\-\/월]\s*(\d{1,2})일?$/);
+    if (m){
+      var mo = Number(m[2]), da = Number(m[3]);
+      if (mo >= 1 && mo <= 12 && da >= 1 && da <= 31) return ("0" + mo).slice(-2) + "/" + ("0" + da).slice(-2);
+      return t;
+    }
+    m = t.match(/^(\d{1,2})월\s*(\d{1,2})일$/);
+    if (m){
+      var mo2 = Number(m[1]), da2 = Number(m[2]);
+      if (mo2 >= 1 && mo2 <= 12 && da2 >= 1 && da2 <= 31) return ("0" + mo2).slice(-2) + "/" + ("0" + da2).slice(-2);
+      return t;
+    }
+    m = t.match(/^(\d{1,2})[.\-\/]\s*(\d{1,2})$/);
+    if (m){
+      var mo3 = Number(m[1]), da3 = Number(m[2]);
+      if (mo3 >= 1 && mo3 <= 12 && da3 >= 1 && da3 <= 31) return ("0" + mo3).slice(-2) + "/" + ("0" + da3).slice(-2);
+    }
+    return t;
+  }
+
   function findDate(line){
     var m = line.match(/(\d{4})[.\-\/년]\s*(\d{1,2})[.\-\/월]\s*(\d{1,2})일?/);
     if (m){
-      return { date: m[1] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[3]).slice(-2), token: m[0] };
+      return { date: ("0" + m[2]).slice(-2) + "/" + ("0" + m[3]).slice(-2), token: m[0] };
     }
     m = line.match(/(\d{1,2})월\s*(\d{1,2})일/);
     if (m) return { date: ("0" + m[1]).slice(-2) + "/" + ("0" + m[2]).slice(-2), token: m[0] };
@@ -1330,7 +1354,7 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
           .map(function(x){
             return {
               id: x.id || uid(),
-              date: String(x.date || ""),
+              date: normDate(x.date),
               merchant: String(x.merchant || "").slice(0, 40),
               amount: Math.max(0, Math.round(Number(x.amount) || 0)),
               cat: CATS[x.cat] ? x.cat : classify(x.merchant)
@@ -1624,7 +1648,7 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
     var cafe = ag.byCat.cafe || 0, cafeN = ag.cnt.cafe || 0;
     if (cafeN >= 8 || cafe >= 100000){
       d.push({ k: "tip", t: "카페·간식 " + cafeN + "회 · 월 " + won(cafe),
-        b: "한 달에 " + (cafeN / 30).toFixed(1) + "회꼴입니다. 30%만 줄이면 연 " + won(Math.round(cafe * 0.3) * 12) + "입니다." });
+        b: "하루 " + (cafeN / 30).toFixed(1) + "회꼴입니다. 30%만 줄이면 연 " + won(Math.round(cafe * 0.3) * 12) + "입니다." });
     }
     var del = ag.byCat.delivery || 0, delN = ag.cnt.delivery || 0;
     if (delN >= 5 || del >= 150000){
@@ -1771,14 +1795,15 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
     opts = opts || {};
     var added = 0, dup = 0;
     newRows.forEach(function(nr){
-      var key = nr.merchant.toLowerCase().replace(/\s+/g, "") + "|" + nr.amount + "|" + nr.date;
+      var nrd = normDate(nr.date || "");
+      var key = nr.merchant.toLowerCase().replace(/\s+/g, "") + "|" + nr.amount + "|" + nrd;
       var exists = state.rows.some(function(r){
         return (r.merchant.toLowerCase().replace(/\s+/g, "") + "|" + r.amount + "|" + r.date) === key;
       });
       if (exists && !opts.allowDup){ dup++; return; }
       state.rows.push({
         id: uid(),
-        date: nr.date || "",
+        date: nrd,
         merchant: nr.merchant,
         amount: Math.max(0, Math.round(nr.amount)),
         cat: CATS[nr.cat] ? nr.cat : classify(nr.merchant)
@@ -2355,6 +2380,12 @@ textarea{resize:vertical;min-height:96px;font-size:14px;line-height:1.6;font-fam
         saveRows();
         renderAll();
         toast("‘" + item.merchant + "’ → " + CATS[item.cat].label + " · 다음 내역에도 적용합니다");
+      } else if (e.target.classList.contains("d")){
+        var nd = normDate(e.target.value);
+        if (e.target.value !== nd) e.target.value = nd;
+        if (item.date !== nd){ item.date = nd; saveRows(); }
+        var ag2 = aggregate();
+        renderKpi(ag2, buildSims(ag2));
       }
     });
 
