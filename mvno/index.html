@@ -158,6 +158,16 @@ a{color:var(--brand)}
 .inbox input::placeholder{font-family:var(--font);font-weight:500;font-size:11px;color:var(--ink-3);letter-spacing:-.03em}
 .inbox input:focus{outline:2px solid var(--brand);outline-offset:1px;border-color:transparent;background:var(--card)}
 .inbox .unit{font-size:11.5px;color:var(--ink-3);width:auto;min-width:13px;text-align:left;white-space:nowrap;flex:none}
+.inbox select{
+  width:128px;border:1px solid var(--line-2);background-color:var(--paper);border-radius:10px;padding:9px 26px 9px 10px;
+  font-family:var(--font);font-size:13px;font-weight:700;color:var(--ink);text-overflow:ellipsis;
+  appearance:none;-webkit-appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238A94A4' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 9px center;
+}
+.inbox select:focus{outline:2px solid var(--brand);outline-offset:1px;border-color:transparent;background-color:var(--card)}
+.notice.data{margin-top:10px}
+.notice.data b{font-weight:800}
 .hint{font-size:11.5px;color:var(--ink-3);line-height:1.55;margin-top:10px}
 .hint b{color:var(--ink-2);font-weight:600}
 
@@ -488,6 +498,7 @@ a{color:var(--brand)}
 @media (max-width:400px){
   .field .lbl b{font-size:13px}
   .inbox input{width:100px;font-size:14px}
+  .inbox select{width:112px;font-size:12.5px}
   .dform input[type="text"],.dform input[type="date"]{width:132px}
   .tabs button{font-size:10.5px;gap:2px;letter-spacing:-.045em;padding:9px 1px}
   .tabs button .n{font-size:8.5px}
@@ -533,6 +544,29 @@ a{color:var(--brand)}
               <span class="inbox"><input id="curFee" type="text" inputmode="numeric" value="46,170" autocomplete="off"><span class="unit">원</span></span>
             </label>
             <label class="field">
+              <span class="lbl"><b>월 데이터</b><i>지금 요금제 고속 데이터 · 새 요금제와 비교</i></span>
+              <span class="inbox">
+                <select id="curData" autocomplete="off" aria-label="현재 요금제 월 데이터">
+                  <option value="">선택 안 함</option>
+                  <option value="unlimited">무제한</option>
+                  <option value="150">150GB</option>
+                  <option value="125">125GB</option>
+                  <option value="100">100GB</option>
+                  <option value="71">71GB</option>
+                  <option value="50">50GB</option>
+                  <option value="30">30GB</option>
+                  <option value="15">15GB</option>
+                  <option value="11">11GB</option>
+                  <option value="10">10GB</option>
+                  <option value="7">7GB</option>
+                  <option value="6">6GB</option>
+                  <option value="5">5GB</option>
+                  <option value="3">3GB</option>
+                  <option value="1">1GB</option>
+                </select>
+              </span>
+            </label>
+            <label class="field">
               <span class="lbl"><b>남은 할인·약정</b><i>할인이 끝나기까지 남은 개월</i></span>
               <span class="inbox"><input id="curLeft" type="text" inputmode="numeric" value="0" autocomplete="off"><span class="unit">개월</span></span>
             </label>
@@ -558,6 +592,29 @@ a{color:var(--brand)}
             <label class="field">
               <span class="lbl"><b>프로모션 개월</b><i>6·7·12개월이 흔합니다</i></span>
               <span class="inbox"><input id="newMonths" type="text" inputmode="numeric" value="7" autocomplete="off"><span class="unit">개월</span></span>
+            </label>
+            <label class="field">
+              <span class="lbl"><b>월 데이터</b><i id="newDataHint">추천 요금제를 넣으면 자동으로 채워져요</i></span>
+              <span class="inbox">
+                <select id="newData" autocomplete="off" aria-label="새 요금제 월 데이터">
+                  <option value="">선택 안 함</option>
+                  <option value="unlimited">무제한</option>
+                  <option value="150">150GB</option>
+                  <option value="125">125GB</option>
+                  <option value="100">100GB</option>
+                  <option value="71">71GB</option>
+                  <option value="50">50GB</option>
+                  <option value="30">30GB</option>
+                  <option value="15">15GB</option>
+                  <option value="11">11GB</option>
+                  <option value="10">10GB</option>
+                  <option value="7">7GB</option>
+                  <option value="6">6GB</option>
+                  <option value="5">5GB</option>
+                  <option value="3">3GB</option>
+                  <option value="1">1GB</option>
+                </select>
+              </span>
             </label>
             <label class="field">
               <span class="lbl"><b>할인 끝난 뒤 정상가</b><i>프로모션 후 월 요금</i></span>
@@ -601,6 +658,11 @@ a{color:var(--brand)}
           <svg id="chart" viewBox="0 0 320 104" role="img" aria-label="24개월 누적 절약액 그래프"></svg>
           <p class="chart-cap">1개월 → 24개월 누적 차액 · 위로 갈수록 이득</p>
         </div>
+      </div>
+
+      <div class="notice data" id="dataNotice" hidden>
+        <span class="ico">!</span>
+        <span id="dataNoticeTxt"></span>
       </div>
 
       <div class="stats">
@@ -987,6 +1049,8 @@ a{color:var(--brand)}
         <li>위약금은 갈아타는 쪽에 한 번만 넣었습니다.</li>
         <li>프로모션 체감 월요금 = (프로모션 요금 × 개월 + 유심·배송 − 사은품) ÷ 개월.</li>
         <li>손익분기 = 누적 (그대로 − 갈아타기)가 처음 0을 넘는 개월. 60개월까지 계산합니다.</li>
+        <li>손익분기 이후 누적 차액이 다시 0 이하로 내려오는 첫 개월을 ‘○개월째부터 손해’로 함께 표시합니다. 그 뒤 다시 이득으로 돌아서면 ‘○개월째 다시 이득’도 붙입니다(60개월까지).</li>
+        <li>데이터 비교: 지금·새 요금제의 월 데이터(고속 데이터)를 넣으면 새 요금제의 제공량이 적을 때 ‘데이터가 줄어요’ 안내를 보여 줍니다. ‘11GB + 매일 2GB’ 요금제는 30일 기준 71GB로 비교합니다. 데이터 소진 뒤 속도 제한·추가 과금은 금액에 넣지 않았습니다.</li>
       </ul>
       <h4>추천 요금제 (2번 탭)</h4>
       <ul>
@@ -1074,6 +1138,11 @@ var MONEY_IDS = ['curFee','curLeft','curNormal','curPenalty','newPromo','newMont
 var F = {};
 MONEY_IDS.forEach(function(id){ F[id] = document.getElementById(id); });
 
+/* 월 데이터 비교 (지금 vs 새 요금제) */
+var DATA_SEL = { cur: document.getElementById('curData'), next: document.getElementById('newData') };
+var NEW_DATA_HINT_DEFAULT = '추천 요금제를 넣으면 자동으로 채워져요';
+var newDataAfter = '';
+
 function rawOf(el){
   var v = (el && el.value || '').replace(/[^0-9]/g, '');
   return v === '' ? null : parseInt(v, 10);
@@ -1102,6 +1171,10 @@ $$('[data-preset]').forEach(function(btn){
     setMoney('newNormal', p.normal);
     setMoney('newUsim', p.usim);
     setMoney('newShip', p.ship);
+    if(DATA_SEL.next) DATA_SEL.next.value = '';
+    newDataAfter = '';
+    var dh = document.getElementById('newDataHint');
+    if(dh) dh.textContent = NEW_DATA_HINT_DEFAULT;
     $$('[data-preset]').forEach(function(b){ b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
     calc();
   });
@@ -1127,8 +1200,19 @@ function model(){
   var series = [], cC = 0, cN = 0, m;
   for(m = 1; m <= 24; m++){ cC += curAt(m); cN += newAt(m) + (m === 1 ? penalty : 0); series.push(cC - cN); }
 
-  var even = null, a = 0, b = 0, k;
-  for(k = 1; k <= 60; k++){ a += curAt(k); b += newAt(k) + (k === 1 ? penalty : 0); if(even === null && a > b) even = k; }
+  var even = null, a = 0, b = 0, k, cum60 = [];
+  for(k = 1; k <= 60; k++){ a += curAt(k); b += newAt(k) + (k === 1 ? penalty : 0); cum60.push(a - b); if(even === null && a > b) even = k; }
+
+  /* 손익분기 이후 누적 차액이 다시 0 이하로 내려가는 첫 개월 → '언제까지 이득인지' */
+  var crossAt = null, crossZero = false, regainFrom = null;
+  if(even !== null){
+    for(k = even; k <= 60; k++){
+      if(cum60[k - 1] <= 0){ crossAt = k; crossZero = (cum60[k - 1] === 0); break; }
+    }
+    if(crossAt !== null){
+      for(k = crossAt + 1; k <= 60; k++){ if(cum60[k - 1] > 0){ regainFrom = k; break; } }
+    }
+  }
 
   var total12Cur = 0, total12New = 0, i;
   for(i = 1; i <= 12; i++){ total12Cur += curAt(i); total12New += newAt(i) + (i === 1 ? penalty : 0); }
@@ -1141,7 +1225,7 @@ function model(){
     curFee:curFee, curLeft:curLeft, curNormal:curNormal, penalty:penalty,
     promoFee:promoFee, promoMonths:promoMonths, normalFee:normalFee,
     feeOnce:feeOnce, promoAvg:promoAvg, afterM:afterM, afterDiff:afterDiff,
-    series:series, even:even,
+    series:series, even:even, crossAt:crossAt, crossZero:crossZero, regainFrom:regainFrom,
     save24:series[23], save12:series[11],
     total12Cur:total12Cur, total12New:total12New,
     total24Cur:sumCur(24), total24New:sumNew(24)
@@ -1213,7 +1297,7 @@ function calc(){
   if(d.even){
     ev.className = 'v';
     ev.innerHTML = d.even + '<span class="u">개월</span>';
-    document.getElementById('statEvenSub').textContent = d.even + '개월째부터 갈아탄 쪽이 이득';
+    document.getElementById('statEvenSub').textContent = evenRangeText(d);
   } else {
     ev.className = 'v sm';
     ev.textContent = '60개월 내 회수 불가';
@@ -1240,7 +1324,71 @@ function calc(){
   document.getElementById('diff24').innerHTML = '2년에 <b' + (save < 0 ? ' class="neg"' : '') + '>' + absWon(save) + '원</b> ' + (save >= 0 ? '남습니다.' : '더 듭니다.');
 
   drawChart(d.series, d.even);
+  renderDataNotice();
 }
+
+function evenRangeText(d){
+  if(!d.even) return '60개월 내 회수 불가';
+  if(d.crossAt === null) return d.even + '개월째부터 이득 · 60개월까지 유지';
+  var t;
+  if(d.crossZero){
+    t = (d.even === d.crossAt ? d.even + '개월' : d.even + '~' + (d.crossAt - 1) + '개월') + ' 이득 · ' + d.crossAt + '개월째 본전';
+    if(d.crossAt < 60) t += ' · ' + (d.crossAt + 1) + '개월째부터 손해';
+  } else {
+    var end = d.crossAt - 1;
+    t = (d.even === end ? d.even + '개월 이득' : d.even + '~' + end + '개월 이득') + ' · ' + d.crossAt + '개월째부터 손해';
+  }
+  if(d.regainFrom) t += ' · ' + d.regainFrom + '개월째 다시 이득';
+  return t;
+}
+
+/* ---------- 월 데이터 제공량 비교 ---------- */
+function parseDataVal(v){
+  if(!v) return null;
+  if(v === 'unlimited') return { unlimited:true, gb:Infinity, label:'무제한' };
+  var gb = parseFloat(v);
+  if(isNaN(gb)) return null;
+  return { unlimited:false, gb:gb, label:(gb % 1 === 0 ? String(gb) : gb.toFixed(1)) + 'GB' };
+}
+function renderDataNotice(){
+  var el = document.getElementById('dataNotice');
+  var tx = document.getElementById('dataNoticeTxt');
+  if(!el || !tx) return;
+  var cur = parseDataVal(DATA_SEL.cur ? DATA_SEL.cur.value : '');
+  var nw = parseDataVal(DATA_SEL.next ? DATA_SEL.next.value : '');
+  if(!cur || !nw){ el.hidden = true; return; }
+  var afterTxt = '';
+  if(newDataAfter){
+    afterTxt = newDataAfter === '추가 과금' ? ' · 다 쓰면 추가 과금' : ' · 다 쓰면 ' + newDataAfter + '로 느려짐';
+  }
+  var curTxt = '지금 ' + cur.label;
+  var newTxt = '새 요금제 ' + nw.label + afterTxt;
+  var down = (cur.unlimited && !nw.unlimited) || (!cur.unlimited && !nw.unlimited && nw.gb < cur.gb);
+  var up = (!cur.unlimited && nw.unlimited) || (!cur.unlimited && !nw.unlimited && nw.gb > cur.gb);
+  el.hidden = false;
+  if(down){
+    el.className = 'notice data';
+    tx.innerHTML = '<b>데이터가 줄어요</b> — ' + escHtml(curTxt) + ' → ' + escHtml(newTxt) + '. 절약액만 보고 고르면 데이터가 아쉬울 수 있어요.';
+  } else if(up){
+    el.className = 'notice cool data';
+    tx.innerHTML = '<b>데이터가 늘어요</b> — ' + escHtml(curTxt) + ' → ' + escHtml(newTxt) + '.';
+  } else {
+    el.className = 'notice cool data';
+    tx.innerHTML = '<b>데이터는 그대로예요</b> — ' + escHtml(curTxt) + ' → ' + escHtml(newTxt) + '.';
+  }
+}
+Object.keys(DATA_SEL).forEach(function(k){
+  var s = DATA_SEL[k];
+  if(!s) return;
+  s.addEventListener('change', function(){
+    if(s === DATA_SEL.next){
+      newDataAfter = '';
+      var dh = document.getElementById('newDataHint');
+      if(dh) dh.textContent = NEW_DATA_HINT_DEFAULT;
+    }
+    renderDataNotice();
+  });
+});
 
 MONEY_IDS.forEach(function(id){
   var el = F[id];
@@ -1561,24 +1709,24 @@ $$('#chk input[type="checkbox"]').forEach(function(cb){
 /* ================= 2탭 : 추천 요금제 ================= */
 /* 2026년 12월 조사 기준 참고용 데이터. 공개 비교(빠꼼이·IT픽·평교)와 사업자 안내에서 확인한 값. */
 var PLANS = [
-  { carrier:'아이즈모바일', name:'[L]세이브미니유심 5GB', net:'LGU+', cat:'초저가', data:'5GB · 다 쓰면 추가 과금', call:'통화 100분 · 문자 50건', promo:450, months:24, normal:450, usim:6600, life:true },
-  { carrier:'티플러스', name:'가성비플러스 6GB/350분', net:'SKT', cat:'초저가', data:'6GB · 다 쓰면 추가 과금', call:'통화 350분 · 문자 100건', promo:10, months:12, normal:9900, usim:6600 },
-  { carrier:'더원모바일', name:'TOP 11GB 기본 (밀리의서재)', net:'KT', cat:'초저가', data:'11GB + 매일 2GB · 다 쓰면 3Mbps', call:'통화·문자 무제한', promo:990, months:7, normal:40700, usim:6600 },
-  { carrier:'프리티', name:'(5G)데이터빠른 125GB+', net:'LGU+', cat:'초저가', data:'125GB · 다 쓰면 5Mbps', call:'통화·문자 무제한', promo:1100, months:7, normal:58300, usim:4400 },
-  { carrier:'찬스모바일', name:'음성기본 7GB+', net:'LGU+', cat:'1Mbps', data:'7GB · 다 쓰면 1Mbps', call:'통화·문자 무제한', promo:990, months:7, normal:20900, usim:6600 },
-  { carrier:'A모바일', name:'A 넥스트 7GB+', net:'SKT', cat:'1Mbps', data:'7GB · 다 쓰면 1Mbps', call:'통화·문자 무제한', promo:2000, months:7, normal:18900, usim:6600 },
-  { carrier:'아이즈모바일', name:'[K]롯시&밀리 7GB+', net:'KT', cat:'1Mbps', data:'7GB · 다 쓰면 1Mbps', call:'통화·문자 무제한', promo:1890, months:7, normal:28600, usim:6600 },
-  { carrier:'시월모바일', name:'평생 통화기본 7GB+', net:'LGU+', cat:'1Mbps', data:'7GB · 다 쓰면 1Mbps', call:'통화·문자 무제한', promo:8700, months:24, normal:8700, usim:6600, life:true },
-  { carrier:'모빙', name:'100분 15GB+', net:'SKT', cat:'3Mbps', data:'15GB · 다 쓰면 3Mbps', call:'통화 100분 · 문자 100건', promo:2200, months:7, normal:36300, usim:4400 },
-  { carrier:'프리티', name:'데이터안심 15G+', net:'LGU+', cat:'3Mbps', data:'15GB · 다 쓰면 3Mbps', call:'통화 100분 · 문자 100건', promo:2750, months:7, normal:38500, usim:4400 },
-  { carrier:'더원모바일', name:'TOP 15GB 100분 (밀리의서재)', net:'KT', cat:'3Mbps', data:'15GB · 다 쓰면 3Mbps', call:'통화 100분 · 문자 100건', promo:15400, months:12, normal:33000, usim:6600 },
-  { carrier:'아이즈모바일', name:'[L]무한100분 15GB+', net:'LGU+', cat:'3Mbps', data:'15GB · 다 쓰면 3Mbps', call:'통화 100분 · 문자 100건', promo:18900, months:24, normal:18900, usim:6600, life:true },
-  { carrier:'A모바일', name:'A 넥스트 71GB+', net:'SKT', cat:'3Mbps', data:'11GB + 매일 2GB · 다 쓰면 3Mbps', call:'통화·문자 무제한', promo:3000, months:7, normal:36300, usim:6600 },
-  { carrier:'쉐이크모바일', name:'쉐이크 LTE 11GB+일2GB+', net:'KT', cat:'3Mbps', data:'11GB + 매일 2GB · 다 쓰면 3Mbps', call:'통화·문자 무제한', promo:23900, months:24, normal:23900, usim:6600, life:true },
-  { carrier:'A모바일', name:'A 넥스트 100GB+', net:'SKT', cat:'5Mbps+', data:'100GB · 다 쓰면 5Mbps', call:'통화·문자 무제한', promo:7000, months:7, normal:45100, usim:6600 },
-  { carrier:'더원모바일', name:'TOP 100GB 기본 (밀리의서재)', net:'KT', cat:'5Mbps+', data:'100GB · 다 쓰면 5Mbps', call:'통화·문자 무제한', promo:3300, months:7, normal:48400, usim:6600 },
-  { carrier:'A모바일', name:'A 5G 스페셜 에센셜 125GB+', net:'LGU+', cat:'5Mbps+', data:'125GB · 다 쓰면 5Mbps', call:'통화·문자 무제한', promo:6000, months:7, normal:50200, usim:6600 },
-  { carrier:'아이즈모바일', name:'[L]5G 아이즈팩 150GB+', net:'LGU+', cat:'5Mbps+', data:'150GB · 다 쓰면 5Mbps', call:'통화·문자 무제한', promo:25000, months:24, normal:25000, usim:6600, life:true }
+  { carrier:'아이즈모바일', name:'[L]세이브미니유심 5GB', net:'LGU+', cat:'초저가', data:'5GB · 다 쓰면 추가 과금', call:'통화 100분 · 문자 50건', promo:450, months:24, normal:450, usim:6600, life:true, gb:5, after:'추가 과금' },
+  { carrier:'티플러스', name:'가성비플러스 6GB/350분', net:'SKT', cat:'초저가', data:'6GB · 다 쓰면 추가 과금', call:'통화 350분 · 문자 100건', promo:10, months:12, normal:9900, usim:6600, gb:6, after:'추가 과금' },
+  { carrier:'더원모바일', name:'TOP 11GB 기본 (밀리의서재)', net:'KT', cat:'초저가', data:'11GB + 매일 2GB · 다 쓰면 3Mbps', call:'통화·문자 무제한', promo:990, months:7, normal:40700, usim:6600, gb:71, after:'3Mbps' },
+  { carrier:'프리티', name:'(5G)데이터빠른 125GB+', net:'LGU+', cat:'초저가', data:'125GB · 다 쓰면 5Mbps', call:'통화·문자 무제한', promo:1100, months:7, normal:58300, usim:4400, gb:125, after:'5Mbps' },
+  { carrier:'찬스모바일', name:'음성기본 7GB+', net:'LGU+', cat:'1Mbps', data:'7GB · 다 쓰면 1Mbps', call:'통화·문자 무제한', promo:990, months:7, normal:20900, usim:6600, gb:7, after:'1Mbps' },
+  { carrier:'A모바일', name:'A 넥스트 7GB+', net:'SKT', cat:'1Mbps', data:'7GB · 다 쓰면 1Mbps', call:'통화·문자 무제한', promo:2000, months:7, normal:18900, usim:6600, gb:7, after:'1Mbps' },
+  { carrier:'아이즈모바일', name:'[K]롯시&밀리 7GB+', net:'KT', cat:'1Mbps', data:'7GB · 다 쓰면 1Mbps', call:'통화·문자 무제한', promo:1890, months:7, normal:28600, usim:6600, gb:7, after:'1Mbps' },
+  { carrier:'시월모바일', name:'평생 통화기본 7GB+', net:'LGU+', cat:'1Mbps', data:'7GB · 다 쓰면 1Mbps', call:'통화·문자 무제한', promo:8700, months:24, normal:8700, usim:6600, life:true, gb:7, after:'1Mbps' },
+  { carrier:'모빙', name:'100분 15GB+', net:'SKT', cat:'3Mbps', data:'15GB · 다 쓰면 3Mbps', call:'통화 100분 · 문자 100건', promo:2200, months:7, normal:36300, usim:4400, gb:15, after:'3Mbps' },
+  { carrier:'프리티', name:'데이터안심 15G+', net:'LGU+', cat:'3Mbps', data:'15GB · 다 쓰면 3Mbps', call:'통화 100분 · 문자 100건', promo:2750, months:7, normal:38500, usim:4400, gb:15, after:'3Mbps' },
+  { carrier:'더원모바일', name:'TOP 15GB 100분 (밀리의서재)', net:'KT', cat:'3Mbps', data:'15GB · 다 쓰면 3Mbps', call:'통화 100분 · 문자 100건', promo:15400, months:12, normal:33000, usim:6600, gb:15, after:'3Mbps' },
+  { carrier:'아이즈모바일', name:'[L]무한100분 15GB+', net:'LGU+', cat:'3Mbps', data:'15GB · 다 쓰면 3Mbps', call:'통화 100분 · 문자 100건', promo:18900, months:24, normal:18900, usim:6600, life:true, gb:15, after:'3Mbps' },
+  { carrier:'A모바일', name:'A 넥스트 71GB+', net:'SKT', cat:'3Mbps', data:'11GB + 매일 2GB · 다 쓰면 3Mbps', call:'통화·문자 무제한', promo:3000, months:7, normal:36300, usim:6600, gb:71, after:'3Mbps' },
+  { carrier:'쉐이크모바일', name:'쉐이크 LTE 11GB+일2GB+', net:'KT', cat:'3Mbps', data:'11GB + 매일 2GB · 다 쓰면 3Mbps', call:'통화·문자 무제한', promo:23900, months:24, normal:23900, usim:6600, life:true, gb:71, after:'3Mbps' },
+  { carrier:'A모바일', name:'A 넥스트 100GB+', net:'SKT', cat:'5Mbps+', data:'100GB · 다 쓰면 5Mbps', call:'통화·문자 무제한', promo:7000, months:7, normal:45100, usim:6600, gb:100, after:'5Mbps' },
+  { carrier:'더원모바일', name:'TOP 100GB 기본 (밀리의서재)', net:'KT', cat:'5Mbps+', data:'100GB · 다 쓰면 5Mbps', call:'통화·문자 무제한', promo:3300, months:7, normal:48400, usim:6600, gb:100, after:'5Mbps' },
+  { carrier:'A모바일', name:'A 5G 스페셜 에센셜 125GB+', net:'LGU+', cat:'5Mbps+', data:'125GB · 다 쓰면 5Mbps', call:'통화·문자 무제한', promo:6000, months:7, normal:50200, usim:6600, gb:125, after:'5Mbps' },
+  { carrier:'아이즈모바일', name:'[L]5G 아이즈팩 150GB+', net:'LGU+', cat:'5Mbps+', data:'150GB · 다 쓰면 5Mbps', call:'통화·문자 무제한', promo:25000, months:24, normal:25000, usim:6600, life:true, gb:150, after:'5Mbps' }
 ];
 var PLAN_UI = { q:'', net:'전체', speed:'전체', sort:'y2' };
 
@@ -1654,6 +1802,9 @@ function applyPlan(p){
   setMoney('newUsim', p.usim);
   setMoney('newShip', 0);
   setMoney('newGift', 0);
+  if(DATA_SEL.next && p.gb){ DATA_SEL.next.value = String(p.gb); newDataAfter = p.after || ''; }
+  var dh = document.getElementById('newDataHint');
+  if(dh && p.data) dh.textContent = p.data;
   $$('[data-preset]').forEach(function(b){ b.setAttribute('aria-pressed', 'false'); });
   calc();
   selectTab('compare');
