@@ -150,7 +150,7 @@ body{
 }
 .card-open{
   margin-top:auto;padding-top:10px;display:inline-flex;align-items:center;gap:4px;
-  font-size:11px;font-weight:800;color:var(--accent);letter-spacing:-.1px;
+  font-size:11.5px;font-weight:800;color:var(--accent);letter-spacing:-.1px;
 }
 .fav-btn{
   position:absolute;top:5px;right:5px;z-index:3;width:44px;height:44px;padding:0;border:0;border-radius:50%;
@@ -187,6 +187,50 @@ body{
   transition:opacity .18s ease,transform .18s ease;word-break:keep-all;
 }
 .toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ── 정렬 토글 ── */
+.sort-box{margin-top:11px}
+.sort-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.sort-title{font-size:11.5px;font-weight:800;color:#ffbf9c;letter-spacing:.02em}
+.sort-hint{font-size:10px;font-weight:700;color:#8f8fa8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sort-seg{display:grid;grid-template-columns:.78fr 1.08fr 1.08fr;gap:5px;padding:4px;border-radius:15px;background:rgba(7,7,14,.58);border:1px solid rgba(255,255,255,.13)}
+.sort-opt{min-height:42px;padding:0 5px;border:0;border-radius:11px;background:transparent;color:#b9b9d0;font:inherit;font-size:12px;font-weight:800;letter-spacing:-.2px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:3px;transition:background .15s ease,color .15s ease,transform .12s ease}
+.sort-opt:active{transform:scale(.97)}
+.sort-opt.active{background:linear-gradient(135deg,#ff8a3d 0%,#ff4d6d 70%);color:#fff;box-shadow:0 6px 16px -9px rgba(255,77,109,.95)}
+.sort-opt.active[data-sort="pop"]{background:linear-gradient(135deg,#ff4d6d 0%,#b457ff 100%)}
+
+/* ── 핵심 4곳 바로 비교 ── */
+.quick{margin-bottom:10px;padding:10px 10px 9px;border-radius:16px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.09);min-width:0}
+.quick-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.quick-title{font-size:11.5px;font-weight:800;color:#ffe0d0;letter-spacing:-.1px}
+.quick-mode{flex:none;font-size:10px;font-weight:800;color:#9c9cb5;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);padding:3px 8px;border-radius:999px;white-space:nowrap}
+.quick-mode.price{color:#7df0c4;border-color:rgba(55,211,155,.4);background:rgba(55,211,155,.12)}
+.quick-mode.pop{color:#ffb0c0;border-color:rgba(255,90,120,.4);background:rgba(255,90,120,.13)}
+.quick-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.quick-pill{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:44px;padding:0 7px 0 9px;border-radius:12px;text-decoration:none;color:#f1f1f8;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.1);min-width:0;transition:transform .12s ease,border-color .15s ease,background .15s ease}
+.quick-pill:active{transform:scale(.97);background:rgba(255,255,255,.09)}
+.quick-pill.price{border-color:rgba(55,211,155,.3)}
+.quick-pill.pop{border-color:rgba(255,90,120,.32)}
+.quick-name{flex:1;min-width:0;font-size:12px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quick-sort{flex:none;font-size:9px;font-weight:800;padding:3px 5px;border-radius:999px;color:#8f8fa8;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);white-space:nowrap}
+.quick-pill.price .quick-sort{color:#7df0c4;background:rgba(55,211,155,.14);border-color:rgba(55,211,155,.45)}
+.quick-pill.pop .quick-sort{color:#ffb0c0;background:rgba(255,90,120,.15);border-color:rgba(255,90,120,.45)}
+
+/* ── 카드 정렬 배지 ── */
+.card-sort{margin-top:5px;display:inline-block;max-width:100%;padding:3px 7px;border-radius:999px;font-size:9.5px;font-weight:800;letter-spacing:-.1px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid transparent}
+.card-sort[hidden]{display:none}
+.card-sort.price{color:#7df0c4;background:rgba(55,211,155,.15);border-color:rgba(55,211,155,.45)}
+.card-sort.pop{color:#ffb0c0;background:rgba(255,90,120,.16);border-color:rgba(255,90,120,.45)}
+.card-sort.fallback{color:#8b8ba3;background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.1)}
+
+/* ── 채소에게 비교표 부탁 ── */
+.cmp-hint{margin-top:12px;padding:12px 12px 11px;border-radius:16px;background:linear-gradient(160deg,rgba(255,138,61,.11),rgba(180,87,255,.08));border:1px dashed rgba(255,180,140,.34);min-width:0}
+.cmp-hint p{margin:0;font-size:11.5px;font-weight:700;color:#ffe3d4;line-height:1.55;word-break:keep-all}
+.cmp-hint b{font-weight:900;color:#fff}
+.cmp-prompt{margin-top:8px;display:flex;align-items:center;gap:7px;padding:6px 6px 6px 11px;border-radius:12px;background:rgba(7,7,14,.5);border:1px solid rgba(255,255,255,.11);min-width:0}
+.cmp-prompt-text{flex:1;min-width:0;font-size:11px;font-weight:700;color:#d7d7ea;line-height:1.4;word-break:keep-all}
+.cmp-copy{flex:none;min-height:40px;padding:0 11px;border:0;border-radius:10px;background:linear-gradient(135deg,#ff8a3d,#ff4d6d);color:#fff;font:inherit;font-size:11.5px;font-weight:800;white-space:nowrap;cursor:pointer;transition:transform .12s ease}
+.cmp-copy:active{transform:scale(.96)}
 
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 </style>
@@ -229,6 +273,17 @@ body{
             <button id="clearBtn" class="clear-btn" type="button" aria-label="검색어 지우기" hidden>✕</button>
           </div>
         </form>
+        <div class="sort-box" aria-label="정렬 설정">
+          <div class="sort-head">
+            <span class="sort-title" id="sortTitle">정렬</span>
+            <span class="sort-hint" id="sortHint"></span>
+          </div>
+          <div class="sort-seg" id="sortSeg" role="radiogroup" aria-labelledby="sortTitle">
+            <button type="button" class="sort-opt active" data-sort="default" role="radio" aria-checked="true">기본</button>
+            <button type="button" class="sort-opt" data-sort="price" role="radio" aria-checked="false">💸 낮은가격순</button>
+            <button type="button" class="sort-opt" data-sort="pop" role="radio" aria-checked="false">🔥 인기·판매순</button>
+          </div>
+        </div>
         <div class="search-actions">
           <button id="copyBtn" class="copy-btn" type="button">📋 검색어 복사</button>
           <span id="statusText" class="status-text" aria-live="polite">검색어를 입력하고 쇼핑몰을 누르면 새 탭에서 바로 검색돼요</span>
@@ -244,6 +299,13 @@ body{
     </section>
 
     <section class="controls" aria-label="쇼핑몰 필터">
+      <section class="quick" aria-label="핵심 4곳 바로 비교">
+        <div class="quick-head">
+          <span class="quick-title">⚡ 핵심 4곳 바로 비교</span>
+          <span class="quick-mode" id="quickMode">기본</span>
+        </div>
+        <div class="quick-row" id="quickRow"></div>
+      </section>
       <div class="tabs" id="tabs" role="tablist" aria-label="쇼핑몰 분류"></div>
       <div class="control-row">
         <label class="fav-filter" for="favOnly">
@@ -262,6 +324,14 @@ body{
 
   <div class="tip" id="homeTip">📲 <span><b>홈 화면에 추가</b>해서 앱처럼 쓰기 — Chrome <b>⋮</b> → <b>홈 화면에 추가</b></span></div>
 
+  <section class="cmp-hint" aria-label="채소에게 비교표 부탁하기">
+    <p>여러 몰 <b>가격·배송비·이벤트</b>를 한 표로 모으고 싶을 땐 <b>채소에게 상품명</b>을 말해주세요!</p>
+    <div class="cmp-prompt">
+      <span class="cmp-prompt-text" id="promptPreview">“{검색어} 최저가랑 무료배송, 이벤트 비교표 만들어줘”</span>
+      <button type="button" class="cmp-copy" id="promptCopyBtn">📋 문구 복사</button>
+    </div>
+  </section>
+
   <footer class="foot">
     <p>검색어는 이 브라우저에만 저장돼요 · 쇼핑몰을 누르면 새 탭에서 검색 결과가 열려요</p>
     <p class="foot-note">개인용 페이지 · 검색엔진 비공개(noindex, nofollow) · 쇼핑 통합검색 런처</p>
@@ -278,7 +348,11 @@ body{
 
   var RECENT_KEY = 'shop-launcher-recent';
   var FAV_KEY = 'shop-launcher-favs';
+  var SORT_KEY = 'shop-launcher-sort';
   var MAX_RECENT = 10;
+  var SORT_MODES = ['default', 'price', 'pop'];
+  var SORT_LABEL = { default: '기본', price: '낮은가격순', pop: '인기·판매순' };
+  var QUICK_IDS = ['danawa', 'naver', 'coupang', '11st'];
 
   function enc(v) { return encodeURIComponent(v); }
   function isMobile() { return /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent || ''); }
@@ -301,7 +375,8 @@ body{
       desc: '가격비교·스펙 검색', badge: '가격비교 1위',
       accent: '#ff8a3d', glow: 'rgba(255,138,61,.32)',
       home: 'https://www.danawa.com/',
-      search: 'https://search.danawa.com/dsearch.php?query={q}'
+      search: 'https://search.danawa.com/dsearch.php?query={q}',
+      sort: { price: '&sort=priceASC', pop: '&sort=saveDESC' }
     },
     {
       id: 'enuri', cat: 'lowest', name: '에누리', emoji: '🏷️',
@@ -315,7 +390,9 @@ body{
       desc: '최저가·무배 필터', badge: '최저가 비교·적립',
       accent: '#2fdc7e', glow: 'rgba(47,220,126,.28)',
       home: 'https://shopping.naver.com/',
-      search: 'https://search.shopping.naver.com/search/all?query={q}'
+      search: 'https://search.shopping.naver.com/search/all?query={q}',
+      sort: { price: '&sort=price_asc', pop: '&sort=review' },
+      sortNote: { pop: '리뷰많은순' }
     },
 
     /* 종합 오픈마켓 */
@@ -324,7 +401,8 @@ body{
       desc: '오픈마켓·슈팅배송', badge: 'T멤버십·카드할인',
       accent: '#ff5a65', glow: 'rgba(255,90,101,.3)',
       home: 'https://www.11st.co.kr/',
-      search: 'https://search.11st.co.kr/Search.tmall?kwd={q}'
+      search: 'https://search.11st.co.kr/Search.tmall?kwd={q}',
+      sort: { price: '&sortCd=L', pop: '&sortCd=NP' }
     },
     {
       id: 'gmarket', cat: 'market', name: 'G마켓', emoji: '🟩',
@@ -345,21 +423,24 @@ body{
       desc: '로켓배송·와우멤버십', badge: '로켓배송·내일도착',
       accent: '#ff6a3d', glow: 'rgba(255,106,61,.32)',
       home: 'https://www.coupang.com/',
-      search: 'https://www.coupang.com/np/search?q={q}&channel=user'
+      search: 'https://www.coupang.com/np/search?q={q}&channel=user',
+      sort: { price: '&sorter=salePriceAsc', pop: '&sorter=saleCountDesc' }
     },
     {
       id: 'ssg', cat: 'market', name: 'SSG·이마트', emoji: '🛒',
       desc: '이마트·쓱닷컴', badge: '쓱배송·새벽배송',
       accent: '#ff5c73', glow: 'rgba(255,92,115,.3)',
       home: 'https://www.ssg.com/',
-      search: 'https://www.ssg.com/search.ssg?target=all&query={q}'
+      search: 'https://www.ssg.com/search.ssg?target=all&query={q}',
+      sort: { price: '&sort=prcasc', pop: '&sort=sale' }
     },
     {
       id: 'lotteon', cat: 'market', name: '롯데온', emoji: '🟥',
       desc: '백화점·마트·온라인몰', badge: '내일ON·카드할인',
       accent: '#ff4f8b', glow: 'rgba(255,79,139,.28)',
       home: 'https://www.lotteon.com/',
-      search: 'https://www.lotteon.com/csearch/search/search?mallId=&platform=pc&q={q}&render=search'
+      search: 'https://www.lotteon.com/csearch/search/search?mallId=&platform=pc&q={q}&render=search',
+      sort: { price: '&sort=lprice', pop: '&sort=sale' }
     },
 
     /* 패션·한정 */
@@ -375,28 +456,33 @@ body{
       desc: '스니커즈·패션 아울렛', badge: '쿠폰·무료배송',
       accent: '#63a7ff', glow: 'rgba(99,167,255,.3)',
       home: 'https://4910.kr/',
-      search: 'https://4910.kr/desktop/search?query={q}&search_type=DIRECT'
+      search: 'https://4910.kr/desktop/search?query={q}&search_type=DIRECT',
+      sort: { price: '&filter=%7B%22sorting_type%22%3A%22LOW_PRICE%22%7D', pop: '&filter=%7B%22sorting_type%22%3A%22POPULAR%22%7D' }
     },
     {
       id: 'musinsa', cat: 'fashion', name: '무신사', emoji: '🖤',
       desc: '패션·스트릿·스니커즈', badge: '브랜드세일·쿠폰',
       accent: '#c7c7d8', glow: 'rgba(199,199,216,.22)',
       home: 'https://www.musinsa.com/',
-      search: 'https://www.musinsa.com/search/musinsa/integration?q={q}'
+      search: 'https://www.musinsa.com/search/musinsa/integration?q={q}',
+      sort: { price: '&sortCode=LOW_PRICE', pop: '&sortCode=POPULAR' },
+      sortNote: { pop: '무신사 추천순' }
     },
     {
       id: '29cm', cat: 'fashion', name: '29CM', emoji: '👜',
       desc: '디자이너 브랜드·라이프', badge: '감도 있는 셀렉트샵',
       accent: '#ffc65c', glow: 'rgba(255,198,92,.28)',
       home: 'https://www.29cm.co.kr/',
-      search: 'https://www.29cm.co.kr/store/search?keyword={q}'
+      search: 'https://www.29cm.co.kr/store/search?keyword={q}',
+      sort: { price: '&sort=LOWEST_PRICE', pop: '&sort=MOST_SOLD' }
     },
     {
       id: 'bunjang', cat: 'fashion', name: '번개장터', emoji: '⚡',
       desc: '중고거래·빈티지·한정판', badge: '안전결제·중고 특가',
       accent: '#ff9f43', glow: 'rgba(255,159,67,.3)',
       home: 'https://m.bunjang.co.kr/',
-      search: 'https://m.bunjang.co.kr/search/products?q={q}'
+      search: 'https://m.bunjang.co.kr/search/products?q={q}',
+      sort: { price: '&sort=%5B%22price_asc%22%5D' }
     },
 
     /* 마트·리빙 */
@@ -405,7 +491,8 @@ body{
       desc: '뷰티·건강·생활용품', badge: '오늘드림·세일쿠폰',
       accent: '#4fe0a3', glow: 'rgba(79,224,163,.28)',
       home: 'https://www.oliveyoung.co.kr/store/main/main.do',
-      search: 'https://www.oliveyoung.co.kr/store/search/getSearchMain.do?query={q}'
+      search: 'https://www.oliveyoung.co.kr/store/search/getSearchMain.do?query={q}',
+      sort: { price: '&goods_sort=WEIGHT/DESC,SALE_PRC/ASC', pop: '&goods_sort=WEIGHT/DESC,SALE_QTY/DESC' }
     },
     {
       id: 'ohou', cat: 'living', name: '오늘의집', emoji: '🛋️',
@@ -431,7 +518,8 @@ body{
       desc: '신선식품·간편식', badge: '새벽배송·마켓컬리',
       accent: '#c28bff', glow: 'rgba(194,139,255,.3)',
       home: 'https://www.kurly.com/',
-      search: 'https://www.kurly.com/search?sword={q}'
+      search: 'https://www.kurly.com/search?sword={q}',
+      sort: { price: '&sorted_type=2', pop: '&sorted_type=1' }
     },
 
     /* 가전·디지털 */
@@ -487,8 +575,15 @@ body{
   var recentListEl = document.getElementById('recentList');
   var recentCountEl = document.getElementById('recentCount');
   var toastEl = document.getElementById('toast');
+  var sortSegEl = document.getElementById('sortSeg');
+  var sortHintEl = document.getElementById('sortHint');
+  var quickRowEl = document.getElementById('quickRow');
+  var quickModeEl = document.getElementById('quickMode');
+  var promptPreviewEl = document.getElementById('promptPreview');
+  var promptCopyBtn = document.getElementById('promptCopyBtn');
 
   var cards = {};
+  var quickRefs = {};
   var activeCat = 'all';
   var toastTimer = null;
 
@@ -514,9 +609,19 @@ body{
     return readArr(FAV_KEY).filter(function (id) { return valid[id]; });
   }
   function saveFavs(arr) { writeArr(FAV_KEY, arr); }
+  function loadSort() {
+    try {
+      var v = localStorage.getItem(SORT_KEY);
+      return SORT_MODES.indexOf(v) !== -1 ? v : 'default';
+    } catch (e) { return 'default'; }
+  }
+  function saveSort(v) {
+    try { localStorage.setItem(SORT_KEY, v); } catch (e) {}
+  }
 
   var recent = loadRecent();
   var favs = loadFavs();
+  var currentSort = loadSort();
 
   /* ── 토스트 ── */
   function showToast(msg) {
@@ -530,10 +635,21 @@ body{
 
   function getQuery() { return qInput.value.trim(); }
 
+  function mallSortSupported(m, mode) {
+    return !!(m.sort && m.sort[mode]);
+  }
+
   function mallUrl(m, q) {
     if (!q) return m.home;
-    if (typeof m.search === 'function') return m.search(q);
-    return m.search.replace('{q}', enc(q));
+    var u = (typeof m.search === 'function') ? m.search(q) : m.search.replace('{q}', enc(q));
+    if (currentSort !== 'default' && mallSortSupported(m, currentSort)) u += m.sort[currentSort];
+    return u;
+  }
+
+  function countSortable(mode) {
+    var n = 0;
+    MALLS.forEach(function (m) { if (mallSortSupported(m, mode)) n++; });
+    return n;
   }
 
   /* ── 최근 검색어 ── */
@@ -594,7 +710,7 @@ body{
     });
   }
 
-  /* ── 카드 링크 갱신 ── */
+  /* ── 카드 링크·정렬 배지 갱신 ── */
   function updateLinks() {
     var q = getQuery();
     clearBtn.hidden = !qInput.value.length;
@@ -602,11 +718,113 @@ body{
       var ref = cards[m.id];
       if (!ref) return;
       ref.main.href = mallUrl(m, q);
+      if (currentSort === 'default') {
+        ref.sortBadge.hidden = true;
+        ref.sortBadge.className = 'card-sort';
+        ref.sortBadge.textContent = '';
+        ref.sortBadge.removeAttribute('title');
+        ref.card.classList.remove('sort-on');
+      } else if (mallSortSupported(m, currentSort)) {
+        ref.sortBadge.hidden = false;
+        ref.sortBadge.className = 'card-sort ' + currentSort;
+        ref.sortBadge.textContent = currentSort === 'price' ? '💸 낮은가격순' : '🔥 인기·판매순';
+        var note = (m.sortNote && m.sortNote[currentSort]) || SORT_LABEL[currentSort];
+        ref.sortBadge.setAttribute('title', m.name + ' — ' + note + '으로 열려요');
+        ref.card.classList.add('sort-on');
+      } else {
+        ref.sortBadge.hidden = false;
+        ref.sortBadge.className = 'card-sort fallback';
+        ref.sortBadge.textContent = '기본 정렬';
+        ref.sortBadge.setAttribute('title', m.name + ' — 자동 정렬을 지원하지 않아 기본 정렬로 열려요');
+        ref.card.classList.remove('sort-on');
+      }
       ref.openText.textContent = q ? '검색 결과 열기' : '몰 홈 열기';
       ref.main.setAttribute('aria-label', q
-        ? m.name + '에서 “' + q + '” 검색 결과 새 탭으로 열기'
+        ? m.name + '에서 “' + q + '” ' + (currentSort === 'default' ? '' : SORT_LABEL[currentSort] + ' ') + '검색 결과 새 탭으로 열기'
         : m.name + ' 홈페이지 새 탭으로 열기');
     });
+    updateQuickStrip();
+    updateSortHint();
+    updatePromptPreview();
+  }
+
+  /* ── 핵심 4곳 바로 비교 ── */
+  function buildQuickStrip() {
+    quickRowEl.innerHTML = '';
+    quickRefs = {};
+    QUICK_IDS.forEach(function (id) {
+      var m = null;
+      MALLS.forEach(function (x) { if (x.id === id) m = x; });
+      if (!m) return;
+      var a = document.createElement('a');
+      a.className = 'quick-pill';
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.dataset.id = m.id;
+      a.style.setProperty('--accent', m.accent);
+
+      var nm = document.createElement('span');
+      nm.className = 'quick-name';
+      nm.textContent = m.emoji + ' ' + m.name;
+
+      var sg = document.createElement('span');
+      sg.className = 'quick-sort';
+      sg.textContent = SORT_LABEL[currentSort];
+
+      a.appendChild(nm);
+      a.appendChild(sg);
+      a.addEventListener('click', function () {
+        var q = getQuery();
+        if (q) {
+          addRecent(q);
+          setStatus('‘' + q + '’ — ' + m.name + ' ' + (currentSort === 'default' ? '검색 결과' : SORT_LABEL[currentSort]) + ' 새 탭에서 여는 중…');
+        } else {
+          setStatus(m.name + ' 홈페이지를 새 탭에서 여는 중 · 검색어를 넣으면 바로 검색돼요');
+        }
+      });
+      quickRowEl.appendChild(a);
+      quickRefs[id] = { a: a, sort: sg, m: m };
+    });
+  }
+
+  function updateQuickStrip() {
+    var q = getQuery();
+    QUICK_IDS.forEach(function (id) {
+      var r = quickRefs[id];
+      if (!r) return;
+      r.a.href = mallUrl(r.m, q);
+      r.a.className = 'quick-pill' + (currentSort === 'default' ? '' : ' ' + currentSort);
+      r.sort.textContent = currentSort === 'default' ? '기본' : SORT_LABEL[currentSort];
+      r.a.setAttribute('aria-label', r.m.name + ' — ' + SORT_LABEL[currentSort] + '으로 새 탭에서 열기');
+    });
+    quickModeEl.textContent = currentSort === 'default' ? '기본' : SORT_LABEL[currentSort];
+    quickModeEl.className = 'quick-mode' + (currentSort === 'default' ? '' : ' ' + currentSort);
+  }
+
+  function updateSortHint() {
+    var n = countSortable(currentSort === 'default' ? 'price' : currentSort);
+    if (currentSort === 'default') {
+      sortHintEl.textContent = '고르면 모든 몰 링크에 바로 적용 · 자동 정렬 ' + n + '곳';
+    } else {
+      sortHintEl.textContent = n + '곳 자동 적용 · ' + (MALLS.length - n) + '곳 기본 정렬';
+    }
+  }
+
+  function setSort(mode, opts) {
+    if (SORT_MODES.indexOf(mode) === -1) mode = 'default';
+    currentSort = mode;
+    saveSort(currentSort);
+    if (sortSegEl) {
+      sortSegEl.querySelectorAll('.sort-opt').forEach(function (b) {
+        var on = b.dataset.sort === currentSort;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-checked', on ? 'true' : 'false');
+      });
+    }
+    updateLinks();
+    if (!opts || !opts.silent) {
+      showToast(currentSort === 'default' ? '기본 정렬로 바꿨어요' : '정렬: ' + SORT_LABEL[currentSort] + ' — 몰을 누르면 이 순서로 열려요');
+    }
   }
 
   /* ── 카드 그리기 ── */
@@ -664,6 +882,10 @@ body{
       badge.className = 'card-badge';
       badge.textContent = m.badge;
 
+      var sortBadge = document.createElement('span');
+      sortBadge.className = 'card-sort';
+      sortBadge.hidden = true;
+
       var open = document.createElement('span');
       open.className = 'card-open';
       var openText = document.createElement('span');
@@ -678,6 +900,7 @@ body{
       main.appendChild(name);
       main.appendChild(meta);
       main.appendChild(badge);
+      main.appendChild(sortBadge);
       main.appendChild(open);
       main.addEventListener('click', function () {
         var q = getQuery();
@@ -704,7 +927,7 @@ body{
       card.appendChild(main);
       card.appendChild(favBtn);
       gridEl.appendChild(card);
-      cards[m.id] = { m: m, card: card, main: main, openText: openText, favBtn: favBtn };
+      cards[m.id] = { m: m, card: card, main: main, openText: openText, favBtn: favBtn, sortBadge: sortBadge };
     });
   }
 
@@ -781,6 +1004,49 @@ body{
     }
   }
 
+  /* ── 채소에게 비교표 부탁 문구 ── */
+  function promptText() {
+    var q = getQuery();
+    return (q || '{검색어}') + ' 최저가랑 무료배송, 이벤트 비교표 만들어줘';
+  }
+  function updatePromptPreview() {
+    promptPreviewEl.textContent = '“' + promptText() + '”';
+  }
+  function copyPrompt() {
+    var q = getQuery();
+    if (!q) {
+      showToast('검색어를 먼저 입력해 주세요');
+      qInput.focus();
+      return;
+    }
+    var text = promptText();
+    function done() {
+      showToast('채소에게 보낼 문구를 복사했어요');
+      setStatus('‘' + q + '’ 비교표 부탁 문구 복사 완료 · 채소 채팅에 붙여넣어 보내세요');
+    }
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) done(); else showToast('복사가 안 됐어요. 길게 눌러 직접 복사해 주세요');
+      } catch (e) {
+        showToast('복사가 안 됐어요. 길게 눌러 직접 복사해 주세요');
+      }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else {
+      fallback();
+    }
+  }
+
   /* ── 이벤트 ── */
   qInput.addEventListener('input', updateLinks);
   qInput.addEventListener('keydown', function (ev) {
@@ -812,13 +1078,21 @@ body{
     setStatus('검색어를 입력하고 쇼핑몰을 누르면 새 탭에서 바로 검색돼요');
   });
   copyBtn.addEventListener('click', copyQuery);
+  promptCopyBtn.addEventListener('click', copyPrompt);
   favOnlyEl.addEventListener('change', applyFilters);
+  sortSegEl.addEventListener('click', function (ev) {
+    var btn = ev.target.closest ? ev.target.closest('.sort-opt') : null;
+    if (!btn) return;
+    if (btn.dataset.sort === currentSort) return;
+    setSort(btn.dataset.sort);
+  });
 
   /* ── 초기화 ── */
   buildTabs();
   buildCards();
+  buildQuickStrip();
   renderRecent();
-  updateLinks();
+  setSort(currentSort, { silent: true });
   applyFilters();
 
   /* 테스트용 핸들 (외부 동작에 영향 없음) */
@@ -828,7 +1102,9 @@ body{
     isMobile: isMobile,
     getRecent: function () { return recent.slice(); },
     getFavs: function () { return favs.slice(); },
-    addRecent: addRecent
+    addRecent: addRecent,
+    getSort: function () { return currentSort; },
+    setSort: setSort
   };
 })();
 </script>
