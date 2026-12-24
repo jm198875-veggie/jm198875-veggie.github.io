@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>📺 정기뉴스 라이브 — Morphe</title>
+<meta name="theme-color" content="#080d16">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="정기뉴스">
+<meta name="description" content="개인용 YouTube Morphe 정기뉴스 직행 런처 (검색 비공개)">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Cdefs%3E%3ClinearGradient%20id='g'%20x1='0'%20y1='0'%20x2='1'%20y2='1'%3E%3Cstop%20offset='0'%20stop-color='%23e11d48'/%3E%3Cstop%20offset='1'%20stop-color='%23f59e0b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width='64'%20height='64'%20rx='16'%20fill='url(%23g)'/%3E%3Crect%20x='10'%20y='17'%20width='44'%20height='30'%20rx='7'%20fill='%23fff'/%3E%3Crect%20x='15'%20y='22'%20width='34'%20height='17'%20rx='3'%20fill='%231d2433'/%3E%3Cpath%20d='M29%2026.5v8l7-4z'%20fill='%23fff'/%3E%3Crect%20x='25'%20y='48'%20width='14'%20height='4'%20rx='2'%20fill='%23fff'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#080d16;
+  --text:#f4f6fb;
+  --quiet:#b3bdd0;
+  --faint:#8f9ab0;
+  --line:rgba(255,255,255,.10);
+  --fill:rgba(255,255,255,.06);
+  --gold:#ffcf5c;
+}
+html{background:var(--bg)}
+body{
+  margin:0;min-height:100vh;color:var(--text);overflow-x:hidden;
+  font-family:"Apple SD Gothic Neo",Pretendard,"Noto Sans KR","Malgun Gothic",system-ui,-apple-system,sans-serif;
+  font-size:16px;line-height:1.45;word-break:keep-all;overflow-wrap:break-word;
+  background:
+    radial-gradient(900px 500px at 50% -10%, rgba(59,130,246,.22), transparent 62%),
+    radial-gradient(700px 420px at 102% 8%, rgba(239,68,68,.15), transparent 65%),
+    radial-gradient(600px 440px at -12% 72%, rgba(124,92,255,.11), transparent 66%),
+    #080d16;
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums;
+}
+.wrap{width:100%;max-width:1080px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(34px + env(safe-area-inset-bottom))}
+
+/* ── 상단 ── */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.app-icon{width:46px;height:46px;flex:none;border-radius:13px;display:block;box-shadow:0 8px 22px rgba(239,68,68,.30)}
+.app-icon svg{display:block;width:100%;height:100%;border-radius:13px}
+.brand h1{margin:0;font-size:22px;font-weight:900;letter-spacing:-.5px;line-height:1.2}
+.brand p{margin:3px 0 0;font-size:12.5px;font-weight:600;color:var(--quiet)}
+.chip{flex:none;font-size:12px;font-weight:800;letter-spacing:.1px;color:#d9d3ff;background:rgba(124,92,255,.16);border:1px solid rgba(124,92,255,.42);padding:6px 10px;border-radius:999px;white-space:nowrap}
+
+/* ── 24시간 바로 보기 ── */
+.hero{
+  position:relative;margin-bottom:14px;padding:15px;border-radius:22px;overflow:hidden;
+  background:linear-gradient(160deg,rgba(255,255,255,.085),rgba(255,255,255,.032));
+  border:1px solid rgba(255,255,255,.10);
+  box-shadow:0 18px 44px -30px rgba(239,68,68,.6);
+}
+.hero::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(230px 130px at 96% -12%, rgba(239,68,68,.26), transparent 72%);pointer-events:none}
+.hero-head{position:relative;z-index:1;display:flex;align-items:center;gap:9px;margin-bottom:11px;min-width:0}
+.onair{
+  flex:none;display:inline-flex;align-items:center;gap:6px;
+  font-size:11.5px;font-weight:900;letter-spacing:.6px;color:#fff;
+  background:#dc2626;padding:5px 9px;border-radius:999px;
+  box-shadow:0 6px 16px -8px rgba(220,38,38,.9);
+}
+.onair i{width:7px;height:7px;border-radius:50%;background:#fff;display:block;animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+.hero-title{margin:0;font-size:16px;font-weight:900;letter-spacing:-.3px;color:#fff;min-width:0}
+.hero-row{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.quick-btn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;min-width:0;
+  padding:4px 8px;border-radius:14px;text-decoration:none;
+  background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.13);
+  color:#fff;font-weight:900;letter-spacing:-.3px;white-space:nowrap;
+  transition:transform .12s ease,background .15s ease;
+}
+.quick-top{display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.2}
+.quick-sub{font-size:11.5px;font-weight:700;color:#d1d9e8;line-height:1.2}
+.quick-btn:active{transform:scale(.96);background:rgba(255,255,255,.13)}
+.quick-dot{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none;box-shadow:0 0 0 3px var(--glow)}
+
+/* ── 필터 ── */
+.controls{margin:0 0 12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;min-width:0}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  flex:none;min-height:44px;padding:0 16px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(255,255,255,.05);
+  color:#c3cbdc;font:inherit;font-size:14px;font-weight:800;letter-spacing:-.2px;
+  cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,border-color .15s,transform .12s;
+}
+.tab:active{transform:scale(.96)}
+.tab.active{background:#fff;color:#0b1220;border-color:#fff}
+.control-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.fav-toggle{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:44px;padding:0 16px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(255,255,255,.05);
+  color:#e7ecf5;font:inherit;font-size:14px;font-weight:800;
+  cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,border-color .15s,transform .12s;
+}
+.fav-toggle:active{transform:scale(.96)}
+.fav-toggle[aria-pressed="true"]{background:rgba(255,207,92,.16);border-color:rgba(255,207,92,.65);color:#ffe08a}
+.count{font-size:13px;font-weight:700;color:var(--quiet);white-space:nowrap}
+
+/* ── 카드 그리드 ── */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
+.card{
+  position:relative;min-width:0;display:flex;flex-direction:column;gap:12px;
+  padding:16px;border-radius:22px;overflow:hidden;
+  background:linear-gradient(165deg,rgba(255,255,255,.078),rgba(255,255,255,.03));
+  border:1px solid rgba(255,255,255,.09);
+  transition:border-color .2s ease,transform .12s ease;
+}
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(170px 110px at 94% -8%, var(--glow), transparent 72%);pointer-events:none}
+.card.is-fav{border-color:rgba(255,207,92,.48)}
+.card[hidden]{display:none}
+.card-head{position:relative;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.id-row{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.badge{
+  flex:none;display:inline-flex;align-items:center;justify-content:center;
+  min-width:54px;height:32px;padding:0 10px;border-radius:9px;
+  background:var(--c);color:#fff;font-size:14px;font-weight:900;letter-spacing:-.2px;
+  box-shadow:0 6px 16px -6px var(--glow);
+}
+.name{margin:0;font-size:21px;font-weight:900;letter-spacing:-.45px;line-height:1.2;color:#fff;min-width:0}
+.star{
+  flex:none;width:46px;height:46px;border-radius:14px;
+  border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);
+  color:#8894aa;font-size:22px;line-height:1;cursor:pointer;
+  display:grid;place-items:center;transition:transform .12s,background .15s,color .15s,border-color .15s;
+}
+.star:active{transform:scale(.92)}
+.star[aria-pressed="true"]{color:#ffd45c;border-color:rgba(255,207,92,.62);background:rgba(255,207,92,.15)}
+.programs{position:relative;z-index:1;display:flex;flex-direction:column;gap:6px;margin:0;min-width:0}
+.prog{display:flex;align-items:center;gap:8px;margin:0;font-size:14.5px;font-weight:700;color:#d8dfec;line-height:1.35;min-width:0}
+.prog .k{flex:none;font-size:12px;font-weight:800;color:#b8c2d6;background:rgba(255,255,255,.075);padding:3px 7px;border-radius:6px}
+.prog .v{min-width:0}
+.prog .v b{color:#fff;font-weight:900}
+.actions{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  min-height:50px;padding:0 8px;border-radius:14px;text-decoration:none;
+  font-size:15px;font-weight:900;letter-spacing:-.3px;white-space:nowrap;
+  transition:transform .12s ease,filter .12s ease;
+}
+.btn:active{transform:scale(.97);filter:brightness(1.08)}
+.btn-live{background:var(--c);color:#fff;box-shadow:0 10px 22px -12px var(--glow), inset 0 1px 0 rgba(255,255,255,.25)}
+.btn-videos{background:rgba(255,255,255,.085);border:1px solid rgba(255,255,255,.15);color:#eef2fa}
+
+/* ── 빈 상태·안내·풋터 ── */
+.empty{
+  margin:14px 0 0;padding:22px 16px;border-radius:18px;text-align:center;
+  background:rgba(255,255,255,.045);border:1px dashed rgba(255,255,255,.15);
+  font-size:14.5px;font-weight:700;color:var(--quiet);line-height:1.6;
+}
+.empty b{color:#ffe08a}
+.tip{
+  margin-top:14px;display:flex;align-items:center;justify-content:center;gap:5px;text-align:center;
+  font-size:12.5px;font-weight:600;color:#b9c1d3;background:rgba(255,255,255,.04);
+  border:1px dashed rgba(255,255,255,.14);border-radius:13px;padding:10px 10px;line-height:1.55;
+}
+.tip b{color:#ffe0a0;font-weight:800}
+.foot{margin-top:14px;text-align:center}
+.note{margin:0;font-size:12.5px;font-weight:600;color:var(--faint);line-height:1.65;text-align:center}
+.foot-note{margin:8px 0 0;font-size:11px;font-weight:600;color:#6c7891;line-height:1.5}
+.noscript{margin:12px 0 0;padding:12px;border-radius:12px;background:rgba(255,255,255,.05);font-size:13px;color:#c3cbdc;text-align:center}
+
+@media (max-width:360px){
+  .name{font-size:19px}
+  .btn{font-size:14px}
+  .quick-btn{font-size:13px}
+  .hero-title{font-size:14.5px}
+}
+@media (min-width:760px){
+  .wrap{padding-left:22px;padding-right:22px}
+  .brand h1{font-size:25px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <span class="app-icon" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+          <defs>
+            <linearGradient id="ng" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#e11d48"/>
+              <stop offset="1" stop-color="#f59e0b"/>
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="16" fill="url(#ng)"/>
+          <rect x="10" y="17" width="44" height="30" rx="7" fill="#fff"/>
+          <rect x="15" y="22" width="34" height="17" rx="3" fill="#1d2433"/>
+          <path d="M29 26.5v8l7-4z" fill="#fff"/>
+          <rect x="25" y="48" width="14" height="4" rx="2" fill="#fff"/>
+        </svg>
+      </span>
+      <div class="brand-text">
+        <h1>정기뉴스 라이브</h1>
+        <p>YouTube Morphe 직행 · 개인용 런처</p>
+      </div>
+    </div>
+    <span class="chip">Morphe</span>
+  </header>
+
+  <main>
+    <section class="hero" aria-label="24시간 실시간 뉴스 바로 보기">
+      <div class="hero-head">
+        <span class="onair" aria-hidden="true"><i></i>ON AIR</span>
+        <h2 class="hero-title">24시간 실시간 뉴스 바로 보기</h2>
+      </div>
+      <div class="hero-row" id="quickRow"></div>
+    </section>
+
+    <section class="controls" aria-label="언론사 필터">
+      <div class="tabs" id="tabs" role="tablist" aria-label="카테고리"></div>
+      <div class="control-row">
+        <button id="favToggle" class="fav-toggle" type="button" aria-pressed="false">★ 즐겨찾기만</button>
+        <span class="count" id="countText" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <section class="grid" id="grid" aria-label="언론사 목록"></section>
+    <p class="empty" id="empty" hidden>★ 즐겨찾기한 언론사가 없어요.<br>카드 오른쪽 <b>★</b>를 누르면 여기에 모여요.</p>
+
+    <div class="tip">📲 <span><b>홈 화면에 추가</b>해서 앱처럼 쓰기 — Chrome <b>⋮</b> → <b>홈 화면에 추가</b></span></div>
+  </main>
+
+  <footer class="foot">
+    <p class="note">정기뉴스 방송 시간은 방송사 편성에 따라 달라질 수 있어요.<br>모르페 앱이 없으면 자동으로 YouTube 일반 링크로 열려요.</p>
+    <p class="foot-note">개인용 페이지 · 검색엔진 비공개(noindex, nofollow) · YouTube Morphe 전용</p>
+    <noscript><p class="noscript">JavaScript가 꺼져 있어 카드를 만들 수 없어요.</p></noscript>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var MORPHE_PKG = 'app.morphe.android.youtube';
+
+  /* 공식 유튜브 핸들 (2026-12-24 확인) */
+  var CHANNELS = [
+    {
+      id: 'kbs', name: 'KBS 뉴스', handle: 'newskbs', badge: 'KBS', cat: '지상파 3사',
+      color: '#1d4ed8', glow: 'rgba(59,130,246,.36)',
+      lines: [{ k: '메인', v: '뉴스 9', t: '21:00' }, { k: '아침', v: '뉴스광장', t: '06:00' }]
+    },
+    {
+      id: 'mbc', name: 'MBC 뉴스', handle: 'MBCNEWS11', badge: 'MBC', cat: '지상파 3사',
+      color: '#dc2626', glow: 'rgba(239,68,68,.36)',
+      lines: [{ k: '메인', v: '뉴스데스크', t: '19:40' }, { k: '아침', v: '뉴스투데이', t: '06:00' }]
+    },
+    {
+      id: 'sbs', name: 'SBS 뉴스', handle: 'sbsnews8', badge: 'SBS', cat: '지상파 3사',
+      color: '#0369a1', glow: 'rgba(56,189,248,.36)',
+      lines: [{ k: '메인', v: '8뉴스', t: '20:00' }, { k: '아침', v: '모닝와이드', t: '06:00' }]
+    },
+    {
+      id: 'ytn', name: 'YTN', handle: 'ytnnews24', badge: 'YTN', cat: '보도 24시간',
+      color: '#c2410c', glow: 'rgba(249,115,22,.36)',
+      lines: [{ k: '24시간', v: '실시간 뉴스' }]
+    },
+    {
+      id: 'yonhap', name: '연합뉴스TV', handle: 'yonhapnewstv23', badge: '연합TV', cat: '보도 24시간',
+      color: '#7c3aed', glow: 'rgba(168,85,247,.36)',
+      lines: [{ k: '24시간', v: '실시간 뉴스' }]
+    },
+    {
+      id: 'jtbc', name: 'JTBC 뉴스', handle: 'jtbc_news', badge: 'JTBC', cat: '종편 4사',
+      color: '#be185d', glow: 'rgba(236,72,153,.36)',
+      lines: [{ k: '메인', v: '뉴스룸', t: '18:50' }, { k: '아침', v: '아침&', t: '07:30' }]
+    },
+    {
+      id: 'chana', name: '채널A 뉴스', handle: 'channelA-news', badge: '채널A', cat: '종편 4사',
+      color: '#b45309', glow: 'rgba(245,158,11,.34)',
+      lines: [{ k: '메인', v: '뉴스A', t: '19:00' }, { k: '시사', v: '뉴스TOP10' }]
+    },
+    {
+      id: 'tvchosun', name: 'TV조선 뉴스', handle: 'TVCHOSUNNEWS', badge: 'TV조선', cat: '종편 4사',
+      color: '#4338ca', glow: 'rgba(99,102,241,.36)',
+      lines: [{ k: '메인', v: '뉴스9', t: '21:00' }, { k: '아침', v: '뉴스퍼레이드', t: '07:30' }]
+    },
+    {
+      id: 'mbn', name: 'MBN 뉴스', handle: 'mbn', badge: 'MBN', cat: '종편 4사',
+      color: '#047857', glow: 'rgba(16,185,129,.34)',
+      lines: [{ k: '메인', v: '뉴스7', t: '19:00' }, { k: '아침', v: '굿모닝MBN', t: '07:00' }]
+    },
+    {
+      id: 'hktv', name: '한국경제TV', handle: 'hkwowtv', badge: '한경TV', cat: '경제·증시',
+      color: '#a16207', glow: 'rgba(234,179,8,.32)',
+      lines: [{ k: '24시간', v: '경제·증시 라이브' }]
+    },
+    {
+      id: 'sbsbiz', name: 'SBS Biz', handle: 'SBSBiz2021', badge: 'SBS Biz', cat: '경제·증시',
+      color: '#4d7c0f', glow: 'rgba(132,204,22,.32)',
+      lines: [{ k: '분야', v: '경제·증권·산업 뉴스' }]
+    }
+  ];
+  var CATS = ['전체', '지상파 3사', '보도 24시간', '종편 4사', '경제·증시'];
+  var QUICK_IDS = ['ytn', 'yonhap', 'hktv'];
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  /* ── Morphe intent:// 링크 ── */
+  function liveWebUrl(ch) { return 'https://www.youtube.com/@' + ch.handle + '/live'; }
+  function videosWebUrl(ch) { return 'https://www.youtube.com/@' + ch.handle + '/videos'; }
+  function intentFor(webUrl) {
+    var withoutScheme = webUrl.replace(/^https:\/\//, '');
+    return 'intent://' + withoutScheme +
+      '#Intent;scheme=https;package=' + MORPHE_PKG +
+      ';S.browser_fallback_url=' + encodeURIComponent(webUrl) + ';end';
+  }
+  function intentLive(ch) { return intentFor(liveWebUrl(ch)); }
+  function intentVideos(ch) { return intentFor(videosWebUrl(ch)); }
+
+  function byId(id) {
+    for (var i = 0; i < CHANNELS.length; i++) if (CHANNELS[i].id === id) return CHANNELS[i];
+    return null;
+  }
+
+  /* 즐겨찾기: 언론사별 개별 키 fav:<id> · 탭할 때만 저장 (로드 시 쓰기 없음) */
+  function isFav(id) {
+    try { return localStorage.getItem('fav:' + id) === '1'; } catch (e) { return false; }
+  }
+  function setFav(id, on) {
+    try {
+      if (on) localStorage.setItem('fav:' + id, '1');
+      else localStorage.removeItem('fav:' + id);
+    } catch (e) {}
+  }
+
+  var state = { cat: '전체', favOnly: false };
+  var els = {};
+
+  var quickRow = document.getElementById('quickRow');
+  var tabsEl = document.getElementById('tabs');
+  var gridEl = document.getElementById('grid');
+  var favToggle = document.getElementById('favToggle');
+  var countText = document.getElementById('countText');
+  var emptyEl = document.getElementById('empty');
+
+  /* 24시간 바로 보기 */
+  QUICK_IDS.forEach(function (id) {
+    var ch = byId(id);
+    var a = el('a', 'quick-btn');
+    a.href = intentLive(ch);
+    a.style.setProperty('--c', ch.color);
+    a.style.setProperty('--glow', ch.glow);
+    a.setAttribute('aria-label', ch.name + ' 실시간 뉴스를 모르페 앱으로 열기');
+    var top = el('span', 'quick-top');
+    top.appendChild(el('span', 'quick-dot'));
+    top.appendChild(el('span', null, ch.badge));
+    a.appendChild(top);
+    a.appendChild(el('span', 'quick-sub', '실시간 뉴스'));
+    quickRow.appendChild(a);
+  });
+
+  /* 카테고리 탭 */
+  CATS.forEach(function (cat) {
+    var b = el('button', 'tab', cat);
+    b.type = 'button';
+    b.dataset.cat = cat;
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', cat === state.cat ? 'true' : 'false');
+    if (cat === state.cat) b.classList.add('active');
+    b.addEventListener('click', function () {
+      state.cat = cat;
+      Array.prototype.forEach.call(tabsEl.children, function (t) {
+        var on = t.dataset.cat === cat;
+        t.classList.toggle('active', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      applyFilters();
+    });
+    tabsEl.appendChild(b);
+  });
+
+  /* 카드 렌더링 */
+  CHANNELS.forEach(function (ch) {
+    var card = el('article', 'card');
+    card.dataset.id = ch.id;
+    card.dataset.cat = ch.cat;
+    card.style.setProperty('--c', ch.color);
+    card.style.setProperty('--glow', ch.glow);
+
+    var head = el('div', 'card-head');
+    var idRow = el('div', 'id-row');
+    idRow.appendChild(el('span', 'badge', ch.badge));
+    idRow.appendChild(el('h2', 'name', ch.name));
+
+    var star = el('button', 'star', '★');
+    star.type = 'button';
+    star.dataset.fav = ch.id;
+    star.setAttribute('aria-label', ch.name + ' 즐겨찾기');
+    var favOn = isFav(ch.id);
+    star.setAttribute('aria-pressed', favOn ? 'true' : 'false');
+    star.addEventListener('click', function () {
+      var next = star.getAttribute('aria-pressed') !== 'true';
+      star.setAttribute('aria-pressed', next ? 'true' : 'false');
+      setFav(ch.id, next);
+      card.classList.toggle('is-fav', next);
+      applyFilters();
+    });
+    if (favOn) card.classList.add('is-fav');
+
+    head.appendChild(idRow);
+    head.appendChild(star);
+    card.appendChild(head);
+
+    var progs = el('div', 'programs');
+    ch.lines.forEach(function (ln) {
+      var p = el('p', 'prog');
+      p.appendChild(el('span', 'k', ln.k));
+      var v = el('span', 'v');
+      v.appendChild(el('b', null, ln.v));
+      if (ln.t) v.appendChild(document.createTextNode(' · ' + ln.t));
+      p.appendChild(v);
+      progs.appendChild(p);
+    });
+    card.appendChild(progs);
+
+    var actions = el('div', 'actions');
+    var live = el('a', 'btn btn-live', '🔴 실시간 뉴스');
+    live.href = intentLive(ch);
+    live.dataset.target = 'live';
+    live.dataset.channel = ch.id;
+    live.setAttribute('aria-label', ch.name + ' 실시간 뉴스를 모르페 앱으로 열기');
+    var vids = el('a', 'btn btn-videos', '📺 최신 뉴스');
+    vids.href = intentVideos(ch);
+    vids.dataset.target = 'videos';
+    vids.dataset.channel = ch.id;
+    vids.setAttribute('aria-label', ch.name + ' 최신 뉴스를 모르페 앱으로 열기');
+    actions.appendChild(live);
+    actions.appendChild(vids);
+    card.appendChild(actions);
+
+    gridEl.appendChild(card);
+    els[ch.id] = card;
+  });
+
+  function applyFilters() {
+    var shown = 0;
+    CHANNELS.forEach(function (ch) {
+      var card = els[ch.id];
+      var okCat = state.cat === '전체' || ch.cat === state.cat;
+      var okFav = !state.favOnly || isFav(ch.id);
+      var show = okCat && okFav;
+      card.hidden = !show;
+      if (show) shown++;
+    });
+    emptyEl.hidden = shown !== 0;
+    var label = state.cat === '전체' ? '전체' : state.cat;
+    countText.textContent = label + ' ' + shown + '곳';
+  }
+
+  favToggle.addEventListener('click', function () {
+    state.favOnly = !state.favOnly;
+    favToggle.setAttribute('aria-pressed', state.favOnly ? 'true' : 'false');
+    applyFilters();
+  });
+
+  applyFilters();
+
+  /* 테스트·디버그용 핸들 (외부 동작에는 영향 없음) */
+  window.__newsLauncher = {
+    CHANNELS: CHANNELS,
+    PACKAGE: MORPHE_PKG,
+    liveWebUrl: liveWebUrl,
+    videosWebUrl: videosWebUrl,
+    intentLive: intentLive,
+    intentVideos: intentVideos
+  };
+})();
+</script>
+</body>
+</html>
