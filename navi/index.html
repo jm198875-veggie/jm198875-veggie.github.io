@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>3사 내비 직행 런처</title>
+<meta name="theme-color" content="#07111e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="3사 내비">
+<meta name="description" content="티맵·카카오맵·네이버지도 자동차 길찾기 개인용 직행 런처">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='16'%20fill='%230ea5a4'/%3E%3Cpath%20d='M18%2032l28-13-8%2029-8-10-12%206z'%20fill='%23fff'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='3.5'%20fill='%230b7b7b'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#07111e;--panel:rgba(255,255,255,.06);--panel-strong:rgba(255,255,255,.09);
+  --text:#f4f7fb;--quiet:#b9c5d7;--faint:#8796ac;--line:rgba(255,255,255,.11);
+  --teal:#2dd4bf;--amber:#fbbf24;--blue:#60a5fa;
+  --tmap:#e83a3a;--kakao:#fee500;--naver:#03c75a;
+}
+html{background:var(--bg);color-scheme:dark}
+body{
+  margin:0;min-height:100vh;color:var(--text);overflow-x:hidden;
+  font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,-apple-system,sans-serif;
+  font-size:16px;line-height:1.5;word-break:keep-all;overflow-wrap:break-word;
+  background:
+    radial-gradient(780px 440px at 8% -10%,rgba(45,212,191,.19),transparent 64%),
+    radial-gradient(640px 420px at 96% 8%,rgba(96,165,250,.14),transparent 65%),
+    radial-gradient(560px 380px at 54% 108%,rgba(232,58,58,.09),transparent 68%),
+    #07111e;
+  background-attachment:fixed;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
+}
+a{color:inherit}
+button{font:inherit}
+.wrap{width:100%;max-width:720px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(44px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.mark{width:48px;height:48px;flex:none;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#2dd4bf,#0f766e);box-shadow:0 12px 30px -10px rgba(45,212,191,.65)}
+.mark svg{width:29px;height:29px;display:block}
+.brand h1{margin:0;font-size:22px;font-weight:900;letter-spacing:-.55px;line-height:1.2}
+.brand p{margin:3px 0 0;font-size:12.5px;font-weight:650;color:var(--quiet)}
+.private{flex:none;font-size:12px;font-weight:800;color:#bdeee8;background:rgba(45,212,191,.13);border:1px solid rgba(45,212,191,.4);padding:6px 10px;border-radius:999px;white-space:nowrap}
+.panel{background:linear-gradient(160deg,rgba(255,255,255,.085),rgba(255,255,255,.035));border:1px solid var(--line);border-radius:24px;box-shadow:0 24px 60px -38px rgba(0,0,0,.85)}
+.route{padding:20px;margin-bottom:14px;position:relative;overflow:hidden}
+.route::before{content:"";position:absolute;inset:0;background:radial-gradient(220px 130px at 95% 0%,rgba(45,212,191,.16),transparent 72%);pointer-events:none}
+.eyebrow{position:relative;z-index:1;display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:#9be3da;margin-bottom:8px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 4px rgba(45,212,191,.13)}
+.dest{position:relative;z-index:1;margin:0;font-size:clamp(25px,6vw,34px);line-height:1.2;font-weight:900;letter-spacing:-.9px}
+.endpoints{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin-top:18px;padding:14px;border-radius:17px;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.07)}
+.ep{min-width:0}
+.ep small{display:block;font-size:11.5px;font-weight:800;color:var(--faint);margin-bottom:3px}
+.ep strong{display:block;font-size:15.5px;font-weight:800;line-height:1.3}
+.ep span{display:block;margin-top:3px;font-size:12px;font-weight:600;color:var(--quiet);line-height:1.4}
+.ep-arrow{font-size:20px;color:var(--teal);font-weight:900}
+.route-meta{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.metric{display:inline-flex;align-items:baseline;gap:4px;padding:7px 11px;border-radius:11px;background:rgba(45,212,191,.13);border:1px solid rgba(45,212,191,.35);font-size:13px;font-weight:800;color:#d7fbf6}
+.metric b{font-size:18px;letter-spacing:-.3px}
+.meta-note{font-size:12px;font-weight:600;color:var(--faint)}
+.toll-warning{position:relative;z-index:1;margin:14px 0 0;padding:12px 13px;border-radius:14px;background:rgba(251,191,36,.09);border:1px solid rgba(251,191,36,.32);font-size:13px;font-weight:650;color:#f8df9e;line-height:1.55}
+.toll-warning b{color:#ffe5a3}
+h2{font-size:18px;margin:0 0 4px;letter-spacing:-.4px;font-weight:900}
+.section-sub{margin:0 0 14px;font-size:13px;color:var(--quiet);line-height:1.55}
+.actions{padding:20px;margin-bottom:14px}
+.apps{display:flex;flex-direction:column;gap:10px}
+.app{
+  display:flex;align-items:center;gap:13px;min-height:70px;padding:13px 15px;border-radius:19px;
+  text-decoration:none;font-weight:900;border:1px solid transparent;
+  transition:transform .12s ease,filter .15s ease;box-shadow:0 16px 34px -22px rgba(0,0,0,.85);
+}
+.app:active{transform:scale(.985);filter:brightness(1.06)}
+.app-logo{width:42px;height:42px;flex:none;border-radius:13px;display:grid;place-items:center;font-size:15px;font-weight:950;letter-spacing:-.5px}
+.app-copy{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.app-copy strong{font-size:18px;line-height:1.2;letter-spacing:-.4px}
+.app-copy small{font-size:12.5px;font-weight:700;line-height:1.35;opacity:.82}
+.app-go{font-size:23px;flex:none;opacity:.78}
+.app.tmap{background:linear-gradient(135deg,#d92f45,#ef4444);color:#fff}
+.app.tmap .app-logo{background:rgba(255,255,255,.17);color:#fff}
+.app.kakao{background:linear-gradient(135deg,#fee500,#f7d900);color:#2b2200;border-color:rgba(255,241,100,.7)}
+.app.kakao .app-logo{background:rgba(0,0,0,.08);color:#2b2200}
+.app.naver{background:linear-gradient(135deg,#03c75a,#08b553);color:#fff}
+.app.naver .app-logo{background:rgba(255,255,255,.18);color:#fff}
+.launch-note{margin:13px 0 0;padding:11px 12px;border-radius:13px;background:rgba(255,255,255,.045);border:1px dashed rgba(255,255,255,.13);font-size:12.5px;font-weight:600;color:var(--quiet);line-height:1.6}
+.launch-note b{color:#e8f0fc;font-weight:800}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;margin-top:13px}
+.tool-btn{
+  min-height:48px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel-strong);
+  color:var(--text);display:inline-flex;align-items:center;justify-content:center;text-align:center;
+  font-size:13.5px;font-weight:800;text-decoration:none;cursor:pointer;transition:background .15s,transform .12s;
+}
+.tool-btn:active{transform:scale(.97);background:rgba(255,255,255,.13)}
+.guide{padding:18px 20px;margin-bottom:14px}
+.guide ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px}
+.guide li{position:relative;padding-left:16px;font-size:12.5px;font-weight:600;color:var(--quiet);line-height:1.58}
+.guide li::before{content:"";position:absolute;left:0;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--teal);opacity:.85}
+.guide b{color:var(--text);font-weight:800}
+.empty{padding:21px 20px;margin-bottom:14px}
+.empty h2{font-size:21px;margin-bottom:6px}
+.examples{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:9px;margin-top:15px}
+.example{
+  display:flex;flex-direction:column;gap:4px;min-height:88px;padding:14px;border-radius:17px;
+  background:rgba(255,255,255,.055);border:1px solid var(--line);text-decoration:none;
+  transition:transform .12s,border-color .15s,background .15s;
+}
+.example:active{transform:scale(.98);border-color:rgba(45,212,191,.5);background:rgba(45,212,191,.08)}
+.example span{font-size:11.5px;font-weight:800;color:var(--faint)}
+.example strong{font-size:16px;font-weight:900;letter-spacing:-.35px;line-height:1.3}
+.example small{font-size:12px;font-weight:600;color:var(--quiet)}
+.error{padding:20px;margin-bottom:14px;border-color:rgba(251,191,36,.33);background:linear-gradient(160deg,rgba(251,191,36,.13),rgba(255,255,255,.035))}
+.error h2{font-size:20px;color:#ffe5a3;margin-bottom:7px}
+.error p{margin:0 0 14px;font-size:13.5px;color:#e9dcc0;line-height:1.6}
+footer{text-align:center;font-size:11.5px;font-weight:600;color:#6f7f95;line-height:1.6;padding-top:4px}
+[hidden]{display:none !important}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,18px);opacity:0;pointer-events:none;background:#eaf8f6;color:#06221f;font-size:13px;font-weight:800;padding:10px 15px;border-radius:999px;box-shadow:0 14px 40px rgba(0,0,0,.45);transition:opacity .18s,transform .18s;z-index:10;max-width:calc(100vw - 32px);text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:430px){
+  .wrap{padding-left:13px;padding-right:13px}
+  .top{gap:8px}
+  .brand h1{font-size:20px}
+  .brand p{font-size:11.5px}
+  .private{padding:5px 8px;font-size:11px}
+  .route,.actions,.guide,.empty{padding:17px}
+  .endpoints{grid-template-columns:minmax(0,1fr);gap:9px}
+  .ep-arrow{transform:rotate(90deg);width:fit-content;font-size:17px}
+  .tools{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none"><path d="M6 15.2 26 6.8l-7.9 18.4-2-7.2-10.1-2.8Z" fill="#fff"/><circle cx="16.2" cy="15.7" r="1.8" fill="#0b6f6a"/></svg>
+      </div>
+      <div>
+        <h1>3사 내비 직행 런처</h1>
+        <p>티맵 · 카카오맵 · 네이버지도</p>
+      </div>
+    </div>
+    <span class="private">개인용 · 비공개</span>
+  </header>
+
+  <section id="errorCard" class="panel error" hidden>
+    <h2>주소를 확인해 주세요</h2>
+    <p id="errorText">목적지 좌표가 올바르지 않아요.</p>
+    <a class="tool-btn" href="./">목적지 다시 고르기</a>
+  </section>
+
+  <section id="emptyCard" class="panel empty" hidden>
+    <h2>어디로 갈까요?</h2>
+    <p class="section-sub">미니앱에서 경로를 조회하면 이 화면에 목적지가 바로 꽂혀요. 아래 예시로 먼저 열어 볼 수도 있어요.</p>
+    <div id="examples" class="examples" aria-label="자주 쓰는 예시"></div>
+  </section>
+
+  <section id="routeCard" class="panel route" hidden>
+    <div class="eyebrow"><span class="dot"></span>도착지</div>
+    <h2 id="destName" class="dest"></h2>
+    <div class="endpoints">
+      <div class="ep">
+        <small id="originLabel">출발</small>
+        <strong id="originName"></strong>
+        <span id="originAddress"></span>
+      </div>
+      <div class="ep-arrow" aria-hidden="true">→</div>
+      <div class="ep">
+        <small>도착</small>
+        <strong id="destNameSmall"></strong>
+        <span id="destAddress"></span>
+      </div>
+    </div>
+    <div id="routeSummary" class="route-meta" hidden>
+      <span class="metric"><b id="tmapMin"></b>분</span>
+      <span class="metric"><span id="tmapKm"></span>km</span>
+      <span class="meta-note">조회 당시 TMAP 기준 · 실시간 교통 반영</span>
+    </div>
+    <p id="tollWarning" class="toll-warning" hidden></p>
+  </section>
+
+  <section id="actions" class="panel actions" hidden>
+    <h2>앱으로 바로 열기</h2>
+    <p class="section-sub">버튼을 누르면 자동차 길찾기 화면으로 연결돼요. 앱이 없으면 웹 지도로 넘어가요.</p>
+    <div class="apps">
+      <a id="tmapBtn" class="app tmap" href="#">
+        <span class="app-logo" aria-hidden="true">T</span>
+        <span class="app-copy"><strong>티맵</strong><small>자동차 길찾기로 바로 연결</small></span>
+        <span class="app-go" aria-hidden="true">›</span>
+      </a>
+      <a id="kakaoBtn" class="app kakao" href="#">
+        <span class="app-logo" aria-hidden="true">K</span>
+        <span class="app-copy"><strong>카카오맵</strong><small>자동차 길찾기로 바로 연결</small></span>
+        <span class="app-go" aria-hidden="true">›</span>
+      </a>
+      <a id="naverBtn" class="app naver" href="#">
+        <span class="app-logo" aria-hidden="true">N</span>
+        <span class="app-copy"><strong>네이버지도</strong><small>자동차 길찾기로 바로 연결</small></span>
+        <span class="app-go" aria-hidden="true">›</span>
+      </a>
+    </div>
+    <p class="launch-note"><b>안드로이드 앱 연결 전용이에요.</b> 카카오 버튼은 카카오맵 자동차 길찾기를 열어요. 실제 경로·통행료는 각 앱에서 확인하세요.</p>
+    <div class="tools">
+      <button id="copyBtn" class="tool-btn" type="button">이 주소 복사</button>
+      <a class="tool-btn" href="./">다른 목적지 고르기</a>
+    </div>
+  </section>
+
+  <section class="panel guide">
+    <ul>
+      <li><b>티맵·카카오맵·네이버지도 앱</b>이 설치된 안드로이드에서 각각의 길찾기 화면으로 연결돼요.</li>
+      <li>이 런처는 <b>출발지·도착지 좌표</b>만 전달해요. 각 앱의 경로, 소요 시간, 통행료는 앱 안에서 따로 확인해야 해요.</li>
+      <li>카카오 버튼은 공식 <b>카카오맵 자동차 길찾기</b> 연결이며, 카카오내비 전용 연결이 아니에요.</li>
+      <li>개인용 페이지라 검색엔진에 노출되지 않아요.</li>
+    </ul>
+  </section>
+
+  <footer>티맵 · 카카오맵 · 네이버지도로 나란히 비교하고 골라 타세요.</footer>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  const enc = encodeURIComponent;
+
+  const EXAMPLES = [
+    {label:"부천시청 출발", name:"킨텍스 제2전시장", addr:"경기 고양시 일산서구", dlat:"37.664472", dlng:"126.741815"},
+    {label:"부천시청 출발", name:"서울역", addr:"서울 중구 한강대로 405", dlat:"37.554069", dlng:"126.970703"},
+    {label:"부천시청 출발", name:"인천국제공항 제1여객터미널", addr:"인천 영종구 공항로 272", dlat:"37.449692", dlng:"126.452404"}
+  ];
+  const START = {name:"부천시청", lat:"37.503506", lng:"126.766029"};
+
+  function exampleUrl(ex){
+    const p = new URLSearchParams({
+      dname: ex.name, dlat: ex.dlat, dlng: ex.dlng,
+      sname: START.name, slat: START.lat, slng: START.lng
+    });
+    return "./?" + p.toString();
+  }
+
+  function renderExamples(){
+    const box = $("examples");
+    box.replaceChildren();
+    for (const ex of EXAMPLES){
+      const a = document.createElement("a");
+      a.className = "example";
+      a.href = exampleUrl(ex);
+      const kicker = document.createElement("span"); kicker.textContent = ex.label;
+      const title = document.createElement("strong"); title.textContent = ex.name;
+      const sub = document.createElement("small"); sub.textContent = ex.addr;
+      a.append(kicker, title, sub);
+      box.append(a);
+    }
+  }
+
+  function parseNum(raw){
+    if (raw === null || raw === undefined || String(raw).trim() === "") return null;
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : NaN;
+  }
+  function coord(raw, limit){
+    const n = parseNum(raw);
+    if (n === null || Number.isNaN(n) || Math.abs(n) > limit) return null;
+    return n;
+  }
+  function showError(msg){
+    $("errorText").textContent = msg;
+    $("errorCard").hidden = false;
+    $("emptyCard").hidden = true;
+    $("routeCard").hidden = true;
+    $("actions").hidden = true;
+  }
+  function setText(id, text){ $(id).textContent = text || ""; }
+
+  function init(){
+    renderExamples();
+
+    const dname = (q.get("dname") || "").trim();
+    const hasAny = [...q.keys()].some(k => ["dname","dlat","dlng","sname","slat","slng"].includes(k));
+    if (!hasAny){
+      $("emptyCard").hidden = false;
+      return;
+    }
+    if (!dname) return showError("도착지 이름(dname)이 주소에 없어요.");
+    if (dname.length > 100) return showError("도착지 이름이 너무 길어요.");
+
+    const dlat = coord(q.get("dlat"), 90);
+    const dlng = coord(q.get("dlng"), 180);
+    if (dlat === null || dlng === null) return showError("도착지 위도·경도가 없거나 올바르지 않아요.");
+
+    const snameRaw = (q.get("sname") || "").trim();
+    const slat = coord(q.get("slat"), 90);
+    const slng = coord(q.get("slng"), 180);
+    const hasStart = slat !== null && slng !== null;
+    if ((slat !== null || slng !== null) && !hasStart) return showError("출발지 위도·경도가 한쪽만 들어 있어요.");
+    const sname = snameRaw || (hasStart ? "출발지" : "");
+
+    const dLatText = dlat.toFixed(6);
+    const dLngText = dlng.toFixed(6);
+    const sLatText = hasStart ? slat.toFixed(6) : "";
+    const sLngText = hasStart ? slng.toFixed(6) : "";
+
+    // 표시
+    $("emptyCard").hidden = true;
+    $("routeCard").hidden = false;
+    $("actions").hidden = false;
+    setText("destName", dname);
+    setText("destNameSmall", dname);
+    setText("destAddress", "");
+    setText("originLabel", hasStart ? "출발" : "도착지 좌표");
+    setText("originName", hasStart ? sname : dLatText + ", " + dLngText);
+    setText("originAddress", hasStart ? sLatText + ", " + sLngText : "출발지 미지정");
+
+    const tmapMin = parseNum(q.get("tmap_min"));
+    const tmapKm = parseNum(q.get("tmap_km"));
+    if (tmapMin !== null && !Number.isNaN(tmapMin) && tmapMin >= 0 && tmapKm !== null && !Number.isNaN(tmapKm) && tmapKm > 0){
+      $("routeSummary").hidden = false;
+      setText("tmapMin", String(Math.round(tmapMin)));
+      setText("tmapKm", tmapKm.toFixed(1));
+    } else {
+      $("routeSummary").hidden = true;
+    }
+    $("tollWarning").hidden = false;
+    $("tollWarning").innerHTML = "<b>통행료는 앱에서 확인해 주세요.</b> 이 주소에는 TMAP 통행료 값이 없어요. 고속도로 여부만으로 유료·무료를 단정하지 않아요.";
+    if (tmapMin === null) $("tollWarning").hidden = true;
+
+    // 웹 폴백
+    const kakaoWeb = "https://map.kakao.com/link/to/" + enc(dname) + "," + dLatText + "," + dLngText;
+    const naverWeb = "https://map.naver.com/p/search/" + enc(dname);
+
+    // 티맵 intent
+    let tq = "goalname=" + enc(dname) + "&goalx=" + dLngText + "&goaly=" + dLatText;
+    if (hasStart) tq += "&startname=" + enc(sname) + "&startx=" + sLngText + "&starty=" + sLatText;
+    const tmapHref = "intent://route?" + tq + "&reqCoordType=WGS84&resCoordType=WGS84"
+      + "#Intent;scheme=tmap;package=com.skt.tmap.ku;S.browser_fallback_url=" + enc(kakaoWeb) + ";end";
+
+    // 카카오맵 자동차 길찾기 intent
+    let kq = "";
+    if (hasStart) kq += "sp=" + sLatText + "," + sLngText + "&";
+    kq += "ep=" + dLatText + "," + dLngText + "&by=CAR";
+    const kakaoHref = "intent://route?" + kq
+      + "#Intent;scheme=kakaomap;package=net.daum.android.map;S.browser_fallback_url=" + enc(kakaoWeb) + ";end";
+
+    // 네이버지도 자동차 길찾기 intent
+    let nq = "";
+    if (hasStart) nq += "slat=" + sLatText + "&slng=" + sLngText + "&sname=" + enc(sname) + "&";
+    nq += "dlat=" + dLatText + "&dlng=" + dLngText + "&dname=" + enc(dname) + "&appname=jm198875-veggie.github.io";
+    const naverHref = "intent://route/car?" + nq
+      + "#Intent;scheme=nmap;package=com.nhn.android.nmap;S.browser_fallback_url=" + enc(naverWeb) + ";end";
+
+    $("tmapBtn").href = tmapHref;
+    $("kakaoBtn").href = kakaoHref;
+    $("naverBtn").href = naverHref;
+  }
+
+  async function copyCurrentUrl(){
+    const text = location.href;
+    try{
+      await navigator.clipboard.writeText(text);
+    }catch(e){
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly","");
+      ta.style.position = "fixed"; ta.style.left = "-9999px"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); }catch(_){}
+      ta.remove();
+    }
+    const toast = $("toast");
+    toast.textContent = "이 경로 주소를 복사했어요";
+    toast.classList.add("show");
+    clearTimeout(copyCurrentUrl._timer);
+    copyCurrentUrl._timer = setTimeout(() => toast.classList.remove("show"), 1800);
+  }
+  $("copyBtn").addEventListener("click", copyCurrentUrl);
+  init();
+})();
+</script>
+</body>
+</html>
