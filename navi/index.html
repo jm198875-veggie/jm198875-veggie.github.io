@@ -10,8 +10,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="3사 내비">
-<meta name="description" content="티맵·카카오맵·네이버지도 자동차 길찾기 개인용 직행 런처">
+<meta name="description" content="티맵·카카오내비·네이버지도 자동차 길찾기 개인용 직행 런처">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='16'%20fill='%230ea5a4'/%3E%3Cpath%20d='M18%2032l28-13-8%2029-8-10-12%206z'%20fill='%23fff'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='3.5'%20fill='%230b7b7b'/%3E%3C/svg%3E">
+<!-- Kakao JavaScript SDK 2.8.5 (공식 다운로드 페이지의 SRI integrity 값과 동일) -->
+<script src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js" integrity="sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj" crossorigin="anonymous" defer></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{
@@ -70,6 +72,7 @@ h2{font-size:18px;margin:0 0 4px;letter-spacing:-.4px;font-weight:900}
   transition:transform .12s ease,filter .15s ease;box-shadow:0 16px 34px -22px rgba(0,0,0,.85);
 }
 .app:active{transform:scale(.985);filter:brightness(1.06)}
+button.app{width:100%;text-align:left;font:inherit;cursor:pointer;appearance:none;-webkit-appearance:none}
 .app-logo{width:42px;height:42px;flex:none;border-radius:13px;display:grid;place-items:center;font-size:15px;font-weight:950;letter-spacing:-.5px}
 .app-copy{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
 .app-copy strong{font-size:18px;line-height:1.2;letter-spacing:-.4px}
@@ -77,12 +80,15 @@ h2{font-size:18px;margin:0 0 4px;letter-spacing:-.4px;font-weight:900}
 .app-go{font-size:23px;flex:none;opacity:.78}
 .app.tmap{background:linear-gradient(135deg,#d92f45,#ef4444);color:#fff}
 .app.tmap .app-logo{background:rgba(255,255,255,.17);color:#fff}
-.app.kakao{background:linear-gradient(135deg,#fee500,#f7d900);color:#2b2200;border-color:rgba(255,241,100,.7)}
-.app.kakao .app-logo{background:rgba(0,0,0,.08);color:#2b2200}
+.app.kakao{background:#fee500;color:#191600;border-color:rgba(255,241,100,.7)}
+.app.kakao .app-logo{background:rgba(0,0,0,.08);color:#191600}
+.app.kakao .app-copy small{color:#191600;opacity:.78}
 .app.naver{background:linear-gradient(135deg,#03c75a,#08b553);color:#fff}
 .app.naver .app-logo{background:rgba(255,255,255,.18);color:#fff}
 .launch-note{margin:13px 0 0;padding:11px 12px;border-radius:13px;background:rgba(255,255,255,.045);border:1px dashed rgba(255,255,255,.13);font-size:12.5px;font-weight:600;color:var(--quiet);line-height:1.6}
 .launch-note b{color:#e8f0fc;font-weight:800}
+.kakao-fallback{margin:11px 0 0;padding:11px 12px;border-radius:13px;background:rgba(254,229,0,.1);border:1px solid rgba(254,229,0,.4);font-size:12.5px;font-weight:650;color:#ffe98a;line-height:1.6}
+.kakao-fallback a{color:#fee500;font-weight:800;text-decoration:underline;text-underline-offset:2px}
 .tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;margin-top:13px}
 .tool-btn{
   min-height:48px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel-strong);
@@ -137,7 +143,7 @@ footer{text-align:center;font-size:11.5px;font-weight:600;color:#6f7f95;line-hei
       </div>
       <div>
         <h1>3사 내비 직행 런처</h1>
-        <p>티맵 · 카카오맵 · 네이버지도</p>
+        <p>티맵 · 카카오내비 · 네이버지도</p>
       </div>
     </div>
     <span class="private">개인용 · 비공개</span>
@@ -181,25 +187,26 @@ footer{text-align:center;font-size:11.5px;font-weight:600;color:#6f7f95;line-hei
 
   <section id="actions" class="panel actions" hidden>
     <h2>앱으로 바로 열기</h2>
-    <p class="section-sub">버튼을 누르면 자동차 길찾기 화면으로 연결돼요. 앱이 없으면 웹 지도로 넘어가요.</p>
+    <p class="section-sub">버튼을 누르면 자동차 길찾기 화면으로 연결돼요. 티맵·네이버지도는 앱이 없으면 웹 지도로, 카카오내비는 설치 페이지로 넘어가요.</p>
     <div class="apps">
       <a id="tmapBtn" class="app tmap" href="#">
         <span class="app-logo" aria-hidden="true">T</span>
         <span class="app-copy"><strong>티맵</strong><small>자동차 길찾기로 바로 연결</small></span>
         <span class="app-go" aria-hidden="true">›</span>
       </a>
-      <a id="kakaoBtn" class="app kakao" href="#">
+      <button id="kakaoBtn" class="app kakao" type="button">
         <span class="app-logo" aria-hidden="true">K</span>
-        <span class="app-copy"><strong>카카오맵</strong><small>자동차 길찾기로 바로 연결</small></span>
+        <span class="app-copy"><strong>카카오내비</strong><small>카카오내비 앱으로 바로 안내</small></span>
         <span class="app-go" aria-hidden="true">›</span>
-      </a>
+      </button>
       <a id="naverBtn" class="app naver" href="#">
         <span class="app-logo" aria-hidden="true">N</span>
         <span class="app-copy"><strong>네이버지도</strong><small>자동차 길찾기로 바로 연결</small></span>
         <span class="app-go" aria-hidden="true">›</span>
       </a>
     </div>
-    <p class="launch-note"><b>안드로이드 앱 연결 전용이에요.</b> 카카오 버튼은 카카오맵 자동차 길찾기를 열어요. 실제 경로·통행료는 각 앱에서 확인하세요.</p>
+    <p id="kakaoFallback" class="kakao-fallback" hidden>카카오내비 앱을 바로 열지 못했어요. <a id="kakaoWebLink" href="#" target="_blank" rel="noopener noreferrer">카카오맵 웹 길찾기 열기</a></p>
+    <p class="launch-note"><b>휴대폰 앱 연결 전용이에요.</b> 카카오내비 버튼은 공식 Kakao JavaScript SDK로 카카오내비 앱 길안내를 실행해요. 실제 경로·통행료는 각 앱에서 확인하세요.</p>
     <div class="tools">
       <button id="copyBtn" class="tool-btn" type="button">이 주소 복사</button>
       <a class="tool-btn" href="./">다른 목적지 고르기</a>
@@ -208,14 +215,14 @@ footer{text-align:center;font-size:11.5px;font-weight:600;color:#6f7f95;line-hei
 
   <section class="panel guide">
     <ul>
-      <li><b>티맵·카카오맵·네이버지도 앱</b>이 설치된 안드로이드에서 각각의 길찾기 화면으로 연결돼요.</li>
+      <li><b>티맵·네이버지도</b>는 안드로이드에서 앱 intent로, <b>카카오내비</b>는 공식 Kakao JavaScript SDK로 카카오내비 앱 길안내를 열어요.</li>
       <li>이 런처는 <b>출발지·도착지 좌표</b>만 전달해요. 각 앱의 경로, 소요 시간, 통행료는 앱 안에서 따로 확인해야 해요.</li>
-      <li>카카오 버튼은 공식 <b>카카오맵 자동차 길찾기</b> 연결이며, 카카오내비 전용 연결이 아니에요.</li>
+      <li>카카오내비는 공식 Kakao JavaScript SDK(<b>Kakao.Navi.start</b>)로 연결돼요. 카카오디벨로퍼스 JavaScript SDK 도메인에 <b>https://jm198875-veggie.github.io</b>가 등록돼 있어야 동작해요.</li>
       <li>개인용 페이지라 검색엔진에 노출되지 않아요.</li>
     </ul>
   </section>
 
-  <footer>티맵 · 카카오맵 · 네이버지도로 나란히 비교하고 골라 타세요.</footer>
+  <footer>티맵 · 카카오내비 · 네이버지도로 나란히 비교하고 골라 타세요.</footer>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -224,6 +231,55 @@ footer{text-align:center;font-size:11.5px;font-weight:600;color:#6f7f95;line-hei
   const $ = id => document.getElementById(id);
   const q = new URLSearchParams(location.search);
   const enc = encodeURIComponent;
+  const KAKAO_JS_KEY = "c97587129dcd70f51fb85c6a453bb061";
+  let currentKakaoParams = null;
+
+  function isMobileDevice(){
+    return /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent || "");
+  }
+  function ensureKakao(){
+    try{
+      if (!window.Kakao || typeof window.Kakao.init !== "function") return false;
+      if (typeof window.Kakao.isInitialized === "function" && !window.Kakao.isInitialized()){
+        window.Kakao.init(KAKAO_JS_KEY);
+      }
+      return !!(window.Kakao.isInitialized && window.Kakao.isInitialized()
+        && window.Kakao.Navi && typeof window.Kakao.Navi.start === "function");
+    }catch(e){
+      return false;
+    }
+  }
+  function toast(msg, ms){
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => el.classList.remove("show"), ms || 2400);
+  }
+  function showKakaoFallback(msg){
+    const box = $("kakaoFallback");
+    if (box) box.hidden = false;
+    toast(msg, 3200);
+  }
+  function openKakaoNavi(){
+    if (!currentKakaoParams) return;
+    if (!isMobileDevice()){
+      showKakaoFallback("카카오내비 앱 연결은 휴대폰에서 동작해요. 아래 카카오맵 웹 길찾기를 이용해 주세요.");
+      return;
+    }
+    if (!ensureKakao()){
+      showKakaoFallback("카카오내비 SDK를 불러오지 못했어요. 아래 카카오맵 웹 길찾기로 연결해 주세요.");
+      return;
+    }
+    try{
+      window.Kakao.Navi.start(currentKakaoParams);
+    }catch(e){
+      showKakaoFallback("카카오내비 앱을 바로 열지 못했어요. 아래 카카오맵 웹 길찾기로 연결해 주세요.");
+    }
+  }
+  $("kakaoBtn").addEventListener("click", openKakaoNavi);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ensureKakao);
+  else ensureKakao();
 
   const EXAMPLES = [
     {label:"부천시청 출발", name:"킨텍스 제2전시장", addr:"경기 고양시 일산서구", dlat:"37.664472", dlng:"126.741815"},
@@ -336,12 +392,14 @@ footer{text-align:center;font-size:11.5px;font-weight:600;color:#6f7f95;line-hei
     const tmapHref = "intent://route?" + tq + "&reqCoordType=WGS84&resCoordType=WGS84"
       + "#Intent;scheme=tmap;package=com.skt.tmap.ku;S.browser_fallback_url=" + enc(kakaoWeb) + ";end";
 
-    // 카카오맵 자동차 길찾기 intent
-    let kq = "";
-    if (hasStart) kq += "sp=" + sLatText + "," + sLngText + "&";
-    kq += "ep=" + dLatText + "," + dLngText + "&by=CAR";
-    const kakaoHref = "intent://route?" + kq
-      + "#Intent;scheme=kakaomap;package=net.daum.android.map;S.browser_fallback_url=" + enc(kakaoWeb) + ";end";
+    // 카카오내비 공식 JavaScript SDK(Kakao.Navi.start) 호출 파라미터
+    const kakaoParams = { name: dname, x: dlng, y: dlat, coordType: "wgs84" };
+    if (hasStart){ kakaoParams.sX = slng; kakaoParams.sY = slat; }
+    currentKakaoParams = kakaoParams;
+    const kakaoWebLink = $("kakaoWebLink");
+    if (kakaoWebLink) kakaoWebLink.href = kakaoWeb;
+    const kakaoFallbackBox = $("kakaoFallback");
+    if (kakaoFallbackBox) kakaoFallbackBox.hidden = true;
 
     // 네이버지도 자동차 길찾기 intent
     let nq = "";
@@ -351,7 +409,6 @@ footer{text-align:center;font-size:11.5px;font-weight:600;color:#6f7f95;line-hei
       + "#Intent;scheme=nmap;package=com.nhn.android.nmap;S.browser_fallback_url=" + enc(naverWeb) + ";end";
 
     $("tmapBtn").href = tmapHref;
-    $("kakaoBtn").href = kakaoHref;
     $("naverBtn").href = naverHref;
   }
 
